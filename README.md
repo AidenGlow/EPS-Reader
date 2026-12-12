@@ -1,6 +1,10 @@
 # 科研图阅 · Windows EPS 阅读器与科研图片转换工具
 
-**[下载 v1.5.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip)
+**[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.5.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip)
+
+[网页版](docs/app/) 在浏览器本地预览、检查和批量转换图片，文件不会上传。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
+
+## Windows 版
 
 科研图阅（EPS Reader）是一款中文 Windows 桌面应用，可直接打开 **EPS、EPSF、EPSI**，批量将 EPS 转成 PNG、JPEG、TIFF、BMP、PDF 或 SVG。支持图片转 EPS、局部导出、标注测距和两版差异高亮。
 

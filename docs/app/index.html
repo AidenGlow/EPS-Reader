@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>科研图阅网页版 · 在线打开 EPS、PDF、SVG 与科研图片转换</title>
+<meta name="description" content="在浏览器本地查看 EPS、PDF、SVG、TIFF 等科研图片，检查尺寸、框选局部、比较差异并批量转换。图片无需上传。">
+<link rel="canonical" href="https://aidenglow.github.io/EPS-Reader/app/">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="31" height="31">科研图阅</a><span class="tag">网页版</span>
+  <div class="grow"></div>
+  <button id="privacy" class="plain">
+    <svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg>本地处理</button>
+  <button class="plain" id="theme" aria-label="切换浅色或深色" title="切换浅色或深色"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg></button>
+  <a class="desktop" href="../">Windows 版 ↗</a>
+</header>
+<input type="file" id="files" multiple hidden accept=".eps,.epsi,.epsf,.pdf,.svg,.tif,.tiff,.png,.jpeg,.jpg,.webp,.gif,.bmp">
+<input type="file" id="folder" multiple hidden webkitdirectory>
+<main id="start">
+  <div class="intro"><h1>科研图片工作台</h1><p>预览、对比与批量转换</p></div>
+  <section id="drop">
+    <svg class="art" viewBox="0 0 224 134" aria-hidden="true">
+      <g transform="rotate(-12 100 80)"><rect x="31" y="22" width="131" height="92" rx="9" fill="#d3e4ff" stroke="#a5c8ff"/></g>
+      <g transform="rotate(8 125 70)"><rect x="65" y="19" width="131" height="92" rx="9" fill="#e4f6f4" stroke="#86d3c4"/></g>
+      <rect x="46" y="17" width="138" height="100" rx="9" fill="#fff" stroke="#94b9ed"/>
+      <path d="M64 43h102M64 61h102M64 79h102M64 31v66h102M89 31v66M115 31v66M141 31v66" fill="none" stroke="#dde8f7"/>
+      <path d="M64 88Q82 87 99 65T130 46T166 86" stroke="#0b9d92" stroke-width="3" fill="none"/>
+      <path d="M64 87C90 87 86 36 106 36S123 86 166 86" fill="none" stroke="#1366e8" stroke-width="3.5"/>
+      <circle cx="106" cy="36" r="5" fill="#1366e8" stroke="white" stroke-width="2"/>
+      <rect x="143" y="79" width="56" height="30" rx="6" fill="#135edc"/><text x="171" y="99" fill="white" font-size="15" font-weight="700" text-anchor="middle">EPS</text>
+    </svg>
+    <h2>把图片拖到这里</h2>
+    <p>可一次打开多个文件，原图留在你的设备上</p>
+    <div class="row"><button class="blue open"><svg viewBox="0 0 24 24"><path d="M2 19V5h8l2 3h10v11H2Z"/></svg>打开图片</button><button class="folders">打开文件夹</button></div>
+    <button class="plain" id="sample">试用 EPS 示例 →</button>
+  </section>
+  <section class="formats"><strong>支持打开</strong><div id="formats"></div></section>
+  <noscript>请在支持 JavaScript 和 WebAssembly 的现代浏览器中打开。</noscript>
+</main>
+<main id="work" hidden>
+  <aside class="panel library">
+    <div class="row"><h2>文件 <span id="count"></span></h2><button id="clear" class="plain">清空</button></div>
+    <div class="row"><button class="open blue">＋ 添加</button><button class="folders">文件夹</button></div>
+    <div id="list"></div>
+  </aside>
+  <section class="viewer panel">
+    <div class="tools">
+      <button id="minus" aria-label="缩小">−</button><output id="scale">100%</output><button id="plus" aria-label="放大">＋</button>
+      <button id="fit">适应</button>
+      <select id="mode" aria-label="画布工具"><option value="pan">移动</option><option value="crop">框选导出</option><option value="measure">测距</option><option value="box">矩形标注</option><option value="arrow">箭头标注</option></select>
+      <button id="undo" disabled>撤销</button>
+      <select id="compare" aria-label="差异对比"></select>
+    </div>
+    <div id="view">
+      <div id="paper" hidden><canvas id="image"></canvas><canvas id="marks"></canvas></div>
+      <div id="hint"></div>
+    </div>
+    <div class="tools bottom">
+      <button id="prev" aria-label="上一页">‹</button><span id="page">1 / 1</span><button id="next" aria-label="下一页">›</button>
+      <div class="grow"></div><label>预览 <select id="resolution" aria-label="预览 DPI"></select></label>
+    </div>
+  </section>
+  <aside class="settings">
+    <section class="panel">
+      <h2>图片体检</h2><h3 id="name"></h3><dl id="info"></dl>
+    </section>
+    <section class="panel">
+      <h2>转换与导出</h2>
+      <label>输出格式<select id="format"></select></label>
+      <label>导出 DPI<select id="dpi"></select></label>
+      <p id="estimate"></p><p id="details"></p>
+      <button id="save" class="blue">导出当前图片</button>
+      <button id="copy">复制为 PNG</button>
+      <button id="batch">批量导出 ZIP</button>
+      <p id="batchHint">批量处理每个文件的首页或首帧，不含选区、标注和差异。</p>
+    </section>
+  </aside>
+</main>
+<div class="notice" hidden role="status" id="notice"><span id="status"></span><button id="stop">取消</button></div>
+<footer><span>科研图阅 · 浏览器本地运行</span><a href="https://github.com/AidenGlow/EPS-Reader/tree/main/docs/app" target="_blank" rel="noopener">网页源码 ↗</a><a href="./LICENSE">AGPLv3</a><button class="plain" id="about">使用说明</button></footer>
+<dialog id="help">
+  <div class="row"><h2>使用说明与隐私</h2><button id="close">关闭</button></div>
+  <p>GitHub Pages 提供网页、示例和渲染程序。第一次打开 EPS 或 PDF 需要下载相应的引擎。只建议打开可信文件。</p>
+  <p>图片和文件名不会上传。转换在本机浏览器内完成，网页不持久保存图片。清空或离开页面会终止任务并释放引用。你主动保存的下载和剪贴板内容由系统管理。</p>
+  <p>滚轮缩放，拖动平移，双击适应窗口。选择框选、测距或标注后拖动画布。再打开一张图可对比，按整页对齐并用红色高亮差异。切换文件或页码会重置编辑。</p>
+  <p>PDF 可以翻页，TIFF 和动图取首帧。网页输出按 8 位 RGB 处理，JPEG、WebP 有损，GIF 限 256 色。字体替代、透明度和色彩可能影响结果。EMF、WMF 和超大图片请用 Windows 版。</p>
+  <p>最多 40 个文件，每个 50 MiB。栅格导出上限 2400 万像素，ZIP 内容合计上限 100 MiB。预览上限 500 万像素，实际 DPI 见体检栏。PDF、EPS 的矢量裁切可能保留框外对象，请勿用于遮盖敏感内容。</p>
+  <p>本网页工具按 AGPLv3 发布，不附带担保。<a href="https://github.com/AidenGlow/EPS-Reader/tree/main/docs/app" target="_blank" rel="noopener">完整源码、依赖及许可 ↗</a></p>
+</dialog>
+</body>
+</html>
