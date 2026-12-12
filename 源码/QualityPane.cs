@@ -97,14 +97,21 @@ namespace EpsReader
             };
         }
 
-        public void ChangeFile(string path)
+        public void ChangeFile(string path, string display = null)
         {
+            if (path == null) { bool reopen = visible; Hide(); visible = reopen; }
             file = path;
             ready = false;
             ResetReport();
-            name.Text = Path.GetFileName(path);
+            name.Text = display ?? Path.GetFileName(path);
             name.ToolTip = path;
-            if (visible && floating == null && host.Content == null) Dock(left);
+            if (path != null && visible && floating == null && host.Content == null) Dock(left);
+        }
+
+        public void Translate()
+        {
+            Language.Apply(pane);
+            if (report != null) rows.ItemsSource = report.Rows;
         }
 
         public void PreviewReady() { ready = true; StartInspection(); }
@@ -120,12 +127,12 @@ namespace EpsReader
             started = false;
             report = null;
             copy.IsEnabled = false;
-            copy.Content = "复制报告";
+            copy.Content = Language.Label("复制报告");
             rows.ItemsSource = null;
             Part<Image>("Thumbnail").Source = null;
             Part<TextBlock>("Note").Text = "";
             Part<ScrollViewer>("Details").ScrollToTop();
-            progress.Text = "正在检查图片…";
+            progress.Text = Language.Label("正在检查图片…");
             progress.Visibility = Visibility.Visible;
         }
 
@@ -196,12 +203,12 @@ namespace EpsReader
             DockColumn.Width = new GridLength(width);
             host.Content = pane;
             host.Visibility = splitter.Visibility = Visibility.Visible;
-            side.Content = left ? "靠右" : "靠左";
+            side.Content = Language.Label(left ? "靠右" : "靠左");
             side.ToolTip = left ? "停靠到右侧" : "停靠到左侧";
-            detach.Content = "浮动";
+            detach.Content = Language.Label("浮动");
             detach.ToolTip = "在独立窗口查看，仍可操作主图";
             grip.ToolTip = "拖出或双击使面板浮动";
-            location.Text = left ? "已停靠在左侧" : "已停靠在右侧";
+            location.Text = Language.Label(left ? "已停靠在左侧" : "已停靠在右侧");
             StartInspection();
         }
 

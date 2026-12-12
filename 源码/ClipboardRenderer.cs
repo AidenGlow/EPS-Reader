@@ -36,7 +36,7 @@ namespace EpsReader
                         var options = new ExportOptions { Dpi = dpi };
                         string output = Path.Combine(work.Path, "copy.png");
                         if (document) output = EpsRaster.RenderExport(input, work, options, region, token);
-                        else using (var raster = new RasterPage(path, token))
+                        else using (var raster = new RasterPage(path, token, false, 36, 0, 0))
                             raster.SaveRegion(output, options, region, token);
                         png = File.ReadAllBytes(output);
                     }

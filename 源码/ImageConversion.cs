@@ -52,7 +52,7 @@ namespace EpsReader
                     token.ThrowIfCancellationRequested();
                     string name = n == 1 ? stem : stem + " (" + n + ")";
                     string result = Path.Combine(folder, name + "." + extension);
-                    try { File.Move(temp, result); return result; }
+                    try { File.Move(temp, result); ProcessingLog.Add(options.Extension.ToUpperInvariant()+" · "+options.Dpi+" DPI",result); return result; }
                     catch (IOException) { if (!File.Exists(result) && !Directory.Exists(result)) throw; }
                 }
             }

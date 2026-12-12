@@ -100,6 +100,7 @@ namespace EpsReader
         public static void Attach(Window shell)
         {
             shell.SourceInitialized += delegate { TitleBar(shell); };
+            shell.Loaded += delegate { Language.Apply(shell); };
             var button = shell.FindName("SwitchTheme") as Button;
             if (button == null) return;
             quick = button;

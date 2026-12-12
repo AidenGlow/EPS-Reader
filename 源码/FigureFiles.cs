@@ -63,7 +63,8 @@ namespace EpsReader
                 string target = work == null ? output : Path.Combine(work.Path, "source.eps");
                 if (Document(path)) EpsRaster.Export(path, target, options, selection, token);
                 else using (var page = new RasterPage(path, token,
-                    options.NativePixels && options.WidthMm <= 0 && (!options.Trim || options.MarginMm == 0)))
+                    options.NativePixels && options.WidthMm <= 0 && (!options.Trim || options.MarginMm == 0),
+                    options.Trim || (batch && options.DocumentOutput) ? 0 : 36, 0, 0))
                 {
                     if (batch) page.Save(target, options, page.Layout(options, token), token);
                     else page.SaveRegion(target, options, selection, token);

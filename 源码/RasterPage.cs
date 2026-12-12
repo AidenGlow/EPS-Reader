@@ -17,8 +17,53 @@ namespace EpsReader
         public readonly bool Metafile;
         readonly double originalDpiX, originalDpiY;
         readonly BitmapFrame firstFrame;
+        readonly string metaPath;
+
+        // ENHMETAHEADER.rclFrame is in hundredths of a millimetre. Bounds are device pixels.
+        static void PhysicalFrame(string path, ref double width, ref double height)
+        {
+            using (var r = new BinaryReader(File.OpenRead(path)))
+            {
+                if (r.BaseStream.Length < 44 || r.ReadUInt32() != 1 || r.ReadUInt32() < 88) return;
+                r.BaseStream.Position = 24;
+                double left = r.ReadInt32(), top = r.ReadInt32();
+                double w = r.ReadInt32() - left, h = r.ReadInt32() - top;
+                if (r.ReadUInt32() != 0x464D4520 || w <= 0 || h <= 0) return;
+                width = w / 2540;
+                height = h / 2540;
+            }
+        }
+
+        static BitmapSource Replay(Gdi.Imaging.Metafile image, int w, int h, double dx, double dy, Rect region, CancellationToken token)
+        {
+            if (w < 1 || h < 1 || region.Width <= 0 || region.Height <= 0)
+                throw new InvalidDataException("请扩大选区或减少留白。");
+            ExportLayout.CheckRaster(w,h);
+            token.ThrowIfCancellationRequested();
+            using (var canvas = new Gdi.Bitmap(w, h))
+            {
+                using (var g = Gdi.Graphics.FromImage(canvas))
+                {
+                    g.SmoothingMode = Gdi.Drawing2D.SmoothingMode.AntiAlias;
+                    double sx = w / region.Width, sy = h / region.Height;
+                    g.DrawImage(image, new Gdi.RectangleF((float)(-region.X*sx), (float)(-region.Y*sy), (float)sx, (float)sy));
+                }
+                token.ThrowIfCancellationRequested();
+                var data = canvas.LockBits(new Gdi.Rectangle(0,0,w,h), Gdi.Imaging.ImageLockMode.ReadOnly, Gdi.Imaging.PixelFormat.Format32bppArgb);
+                try
+                {
+                    var result = BitmapSource.Create(w,h,dx,dy,PixelFormats.Bgra32,null,data.Scan0,data.Stride*h,data.Stride);
+                    result.Freeze();
+                    return result;
+                }
+                finally { canvas.UnlockBits(data); }
+            }
+        }
 
         public RasterPage(string path, CancellationToken token, bool keepProfile = false)
+            : this(path,token,keepProfile,0,0,0) { }
+
+        internal RasterPage(string path,CancellationToken token,bool keepProfile,double requestedDpi,double boxW,double boxH)
         {
             try
             {
@@ -26,25 +71,20 @@ namespace EpsReader
                 if (ext == ".wmf" || ext == ".emf")
                 {
                     Metafile = true;
+                    metaPath = path;
                     using (var drawing = new Gdi.Imaging.Metafile(path))
                     {
                         double width = drawing.Width / Math.Max(1.0, drawing.HorizontalResolution);
                         double height = drawing.Height / Math.Max(1.0, drawing.VerticalResolution);
+                        if (ext == ".emf") PhysicalFrame(path, ref width, ref height);
+                        if (width <= 0 || height <= 0) throw new InvalidDataException("无效的图元文件尺寸。");
                         double dpi = Math.Min(600, Math.Min(8192 / Math.Max(width, height), Math.Sqrt(16000000 / (width * height))));
+                        // Only measure a full-size ink mask when a trim operation actually needs it.
+                        if (requestedDpi > 0) dpi = Math.Min(dpi,requestedDpi);
+                        else if (boxW > 0 && boxH > 0) dpi = Math.Min(dpi,Math.Min(boxW/width,boxH/height));
                         int w = ExportLayout.Pixels(width * dpi), h = ExportLayout.Pixels(height * dpi);
-                        using (var surface = new Gdi.Bitmap(w, h))
-                        {
-                            using (var g = Gdi.Graphics.FromImage(surface))
-                            {
-                                g.SmoothingMode = Gdi.Drawing2D.SmoothingMode.AntiAlias;
-                                g.DrawImage(drawing, new Gdi.Rectangle(0, 0, w, h));
-                            }
-                            var data = surface.LockBits(new Gdi.Rectangle(0, 0, w, h), Gdi.Imaging.ImageLockMode.ReadOnly, Gdi.Imaging.PixelFormat.Format32bppArgb);
-                            try { Bitmap = BitmapSource.Create(w, h, dpi, dpi, PixelFormats.Bgra32, null, data.Scan0, data.Stride * h, data.Stride); }
-                            finally { surface.UnlockBits(data); }
-                            Bitmap.Freeze();
-                        }
-                        originalDpiX = originalDpiY = dpi;
+                        originalDpiX = w / width; originalDpiY = h / height;
+                        Bitmap = Replay(drawing,w,h,originalDpiX,originalDpiY,new Rect(0,0,1,1),token);
                     }
                     return;
                 }
@@ -100,6 +140,7 @@ namespace EpsReader
         {
             double dx = options.Dpi > 0 ? options.Dpi : (originalDpiX > 0 ? originalDpiX : 96);
             double dy = options.Dpi > 0 ? options.Dpi : (originalDpiY > 0 ? originalDpiY : 96);
+            if (Metafile) { dx = originalDpiX; dy = originalDpiY; }
             int w = Bitmap.PixelWidth, h = Bitmap.PixelHeight;
             double wp = w * 72.0 / dx, hp = h * 72.0 / dy;
             var crop = options.Trim ? MeasureInk(Bitmap, token) : Int32Rect.Empty;
@@ -114,7 +155,7 @@ namespace EpsReader
                 plan.PixelsX = crop.Width;
                 plan.PixelsY = crop.Height;
             }
-            else
+            else if (!Metafile || options.Dpi <= 0)
             {
                 plan.PixelsX = ExportLayout.Pixels(plan.WidthPt * dx / 72);
                 plan.PixelsY = ExportLayout.Pixels(plan.HeightPt * dy / 72);
@@ -177,6 +218,15 @@ namespace EpsReader
             }
             int padX = checked((int)Math.Round(pad * dx));
             int padY = checked((int)Math.Round(pad * dy));
+            if (Metafile)
+            {
+                ExportLayout.CheckRaster(plan.PixelsX, plan.PixelsY);
+                var a = plan.RasterInk;
+                double w = Bitmap.PixelWidth, h = Bitmap.PixelHeight;
+                using (var image = new Gdi.Imaging.Metafile(metaPath))
+                    crop = Replay(image, plan.PixelsX - 2*padX, plan.PixelsY - 2*padY, dx,dy,
+                        new Rect(a.X/w, a.Y/h, a.Width/w, a.Height/h), token);
+            }
             if (options.NativePixels && padX == 0 && padY == 0 && plan.PixelsX == crop.PixelWidth && plan.PixelsY == crop.PixelHeight
                 && SaveNative(crop, dx, dy, path, ext, token)) return;
             var pixels = Pixels(crop, plan.PixelsX, plan.PixelsY, dx, dy, options.Opaque, token,
@@ -196,6 +246,19 @@ namespace EpsReader
 
         public void SaveRegion(string path, ExportOptions options, Rect? region, CancellationToken token)
         {
+            if (Metafile)
+            {
+                Rect r = region ?? new Rect(0,0,1,1);
+                double w = Bitmap.PixelWidth*r.Width/originalDpiX, h = Bitmap.PixelHeight*r.Height/originalDpiY;
+                int dpi = options.Dpi;
+                using (var image = new Gdi.Imaging.Metafile(metaPath))
+                {
+                    var output = Replay(image, ExportLayout.Pixels(w*dpi), ExportLayout.Pixels(h*dpi), dpi,dpi,r,token);
+                    if (options.DocumentOutput) FigureFiles.SaveEmbedded(output,w*72,h*72,path,options.Codec,token);
+                    else Encode(path, options.Opaque ? Pixels(output,output.PixelWidth,output.PixelHeight,dpi,dpi,true,token) : output,options.Codec,token);
+                }
+                return;
+            }
             var area = Region(Bitmap.PixelWidth, Bitmap.PixelHeight, region);
             BitmapSource crop = region.HasValue ? new CroppedBitmap(Bitmap, area) : Bitmap;
             if (options.DocumentOutput)
@@ -240,13 +303,13 @@ namespace EpsReader
             return true;
         }
 
-        void Encode(string path, BitmapSource pixels, string ext, CancellationToken token)
+        internal void Encode(string path, BitmapSource pixels, string ext, CancellationToken token, int quality = 95, bool lossless = true)
         {
             BitmapEncoder encoder;
             switch (ext)
             {
                 case "webp": case "png": encoder = new PngBitmapEncoder(); break;
-                case "jpg": encoder = new JpegBitmapEncoder {QualityLevel = 95}; break;
+                case "jpg": encoder = new JpegBitmapEncoder {QualityLevel = quality}; break;
                 case "tif": encoder = new TiffBitmapEncoder {Compression = TiffCompressOption.Zip}; break;
                 case "bmp": encoder = new BmpBitmapEncoder(); break;
                 case "gif": encoder = new GifBitmapEncoder(); break;
@@ -260,7 +323,7 @@ namespace EpsReader
             token.ThrowIfCancellationRequested();
             if (ext == "webp")
             {
-                EpsRaster.RunTool("cwebp.exe", work.Path, "-quiet -lossless output.png -o output.webp", token);
+                EpsRaster.RunTool("cwebp.exe", work.Path, "-quiet " + (lossless ? "-lossless" : "-q " + quality) + " output.png -o output.webp", token);
                 File.Copy(Path.Combine(work.Path, "output.webp"), path);
             }
         }

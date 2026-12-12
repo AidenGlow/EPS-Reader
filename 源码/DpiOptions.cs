@@ -9,6 +9,11 @@ namespace EpsReader
         static readonly DpiOptions Stored = new DpiOptions();
         static readonly int[] Presets = {72, 96, 150, 300, 600, 1200};
         [UserScopedSetting, DefaultSettingValue("0")] public int DarkMode { get { return (int)this["DarkMode"]; } set { this["DarkMode"] = value; } }
+        [UserScopedSetting, DefaultSettingValue("0")] public int English { get { return (int)this["English"]; } set { this["English"] = value; } }
+        public static bool ReadLanguage()
+        {
+            try { return Stored.English == 1; } catch (ConfigurationErrorsException) { return false; }
+        }
         public static int ReadTheme()
         {
             try { return Stored.DarkMode; }

@@ -1,12 +1,12 @@
 # 科研图阅 · Windows EPS 阅读器与科研图片转换工具
 
-**[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.5.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip)
+**[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.6.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.6.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.6.0.zip)
 
 [网页版](docs/app/) 支持 PWA 离线运行、科研图片投稿检查、多图拼版、PDF 拆分、矢量转换和批量处理，文件不会上传。首次访问请等待离线资源就绪。[网页说明与限制](docs/app/README.md) · [离线回归测试](源码/test-offline.cjs)。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
 
 ## Windows 版
 
-科研图阅（EPS Reader）是一款中文 Windows 桌面应用，可直接打开 **EPS、EPSF、EPSI**，批量将 EPS 转成 PNG、JPEG、TIFF、BMP、PDF 或 SVG。支持图片转 EPS、局部导出、标注测距和两版差异高亮。
+科研图阅（EPS Reader）是一款支持中英文主界面的 Windows 桌面应用，可直接打开 **EPS、EPSF、EPSI**，批量将 EPS 转成 PNG、JPEG、TIFF、BMP、PDF 或 SVG。支持图片转 EPS、局部导出、标注测距和两版差异高亮。
 
 **支持打开和双向转换**　EPS / EPSF / EPSI · PDF · SVG · PNG · JPEG / JPG · TIFF / TIF · BMP · GIF · WebP · EMF · WMF
 
@@ -20,6 +20,11 @@
 
 ## 功能
 
+- **多标签与多页 PDF**　Ctrl+Tab 切换文件，Page Up / Page Down 翻页。输入页码按回车跳转，也可以按页拆成独立 PDF。批量转换、对比和拼版仍取首页。
+- **编辑与投稿**　旋转、水平或垂直翻转图片，检查灰度与三类色盲模拟。按最终栏宽估算分辨率、字号与描边，一键导出投稿 TIFF。可调节 JPG 与有损 WebP 的压缩质量。
+- **多图拼版**　调整子图顺序、列数与编号，按指定宽度和 DPI 导出白底 PNG。
+- **处理记录**　仅在当前会话保留最近 100 条导出记录。EN 按钮切换主要界面的语言，部分提示和体检详情仍为中文。
+
 - **格式与画质**　可单独选择 JPG、JPEG、TIF、TIFF 扩展名。JPEG 有损压缩，文档转 TIFF 按 DPI 栅格化。未缩放、未加留白时，支持的位图转 TIFF 或 PNG 可保留 16 位灰度和 ICC 配置，CMYK 图像可导出 CMYK TIFF。
 
 - **缩略图栏**　点击左侧缩略图切换文件。列表按需加载，可在顶部收起。
@@ -27,7 +32,7 @@
 - **外观与设置**　点击齿轮选择浅色、深色或跟随系统。可手动检查 GitHub 更新，也可注册到 Windows 默认应用并按格式选择打开方式。
 - **批量并行转换**　按处理器数、DPI 和输出文件名分组决定并行数，运行时显示当前任务数。
 - **阅读和缩放**　在图片上直接滚动滚轮缩放，按住 Shift 查看 3 倍放大镜。预览支持自动分辨率及 72 至 1200 DPI 的六个固定档位。
-- **多格式与自动刷新**　支持批量浏览文件夹，按 Ctrl + Shift + O 选择目录，左右键翻图。支持 EPS、PDF、静态 SVG、PNG、JPEG、TIFF、BMP、GIF、静态 WebP、EMF 和 WMF。外部保存后可自动刷新。多页或多帧取首页或首帧，EMF、WMF 先栅格化。
+- **多格式与自动刷新**　支持批量浏览文件夹，按 Ctrl + Shift + O 选择目录，左右键翻图。支持 EPS、PDF、静态 SVG、PNG、JPEG、TIFF、BMP、GIF、静态 WebP、EMF 和 WMF。外部保存后可自动刷新。多帧位图读取首帧。EMF 按物理画框计算像素，EMF 和 WMF 导出位图时按目标尺寸重新绘制。
 - **图片体检**　报告默认停靠在右侧，支持调整宽度、换边、收起和浮动。切换图片或刷新文件后自动更新。可查看尺寸、白边和色彩，检查文档中的字号、描边、字体资源及位图覆盖率，估算位图按 85 和 180 mm 排版的有效 DPI。
 - **复制与局部导出**　通过八个控制点和方向键调整选区。可复制图片或导出为以上任一种格式。导出 PDF 时尽量保留文档中的文字和路径，位图按原像素嵌入。
 - **两版对比**　跨格式叠加，调节透明度，逐处查看变化。可将整张高亮差异图保存为 PNG。
@@ -42,6 +47,8 @@
 ```powershell
 python -m pip install PyMuPDF==1.27.2.2 PyInstaller==6.17.0
 & '.\源码\构建.ps1'
+# 可选，使用 PowerShell 7 运行打包后的 EMF 和 PDF 回归测试
+& '.\源码\test-desktop.ps1'
 ```
 
 ## 随附组件

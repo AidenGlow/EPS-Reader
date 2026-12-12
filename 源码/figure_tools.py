@@ -1,4 +1,4 @@
-"""Local, single-page PDF/SVG operations for the Windows reader."""
+"""Local PDF/SVG operations for the Windows reader."""
 import base64
 import math
 import re
@@ -176,6 +176,17 @@ if __name__ == "__main__":
         cmd, *args = sys.argv[1:]
         if cmd == "prepare":
             prepare(args[0])
+        elif cmd in ("extract", "split"):
+            with pdf.open("source.pdf") as doc:
+                if doc.needs_pass:
+                    raise ValueError("无法读取加密 PDF。")
+                pages = range(len(doc)) if cmd == "split" else [int(args[0])]
+                for index in pages:
+                    if not 0 <= index < len(doc):
+                        raise ValueError("PDF 页码超出范围。")
+                    with pdf.open() as output:
+                        output.insert_pdf(doc, from_page=index, to_page=index)
+                        output.save(f"page-{index+1:04d}.pdf", garbage=3, deflate=True)
         elif cmd == "layout":
             layout(*map(float, args))
         elif cmd == "bitmap":

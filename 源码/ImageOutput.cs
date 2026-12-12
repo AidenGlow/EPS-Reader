@@ -56,6 +56,7 @@ namespace EpsReader
                 token.ThrowIfCancellationRequested();
                 if (File.Exists(path)) File.Replace(temp, path, null);
                 else File.Move(temp, path);
+                ProcessingLog.Add(Extension(path).ToUpperInvariant(),path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }

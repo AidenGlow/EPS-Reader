@@ -83,7 +83,8 @@ namespace EpsReader
                 (w - ink.X - ink.Width) * dx, (h - ink.Y - ink.Height) * dy);
         }
 
-        public IEnumerable<KeyValuePair<string, string>> Rows { get { return rows; } }
+        public IEnumerable<KeyValuePair<string, string>> Rows { get { return rows.Select(row=>new KeyValuePair<string,string>(Language.Label(row.Key),row.Value)).ToArray(); } }
+        internal IEnumerable<KeyValuePair<string,string>> RawRows { get { return rows; } }
         public BitmapSource Thumbnail { get { return thumbnail; } }
         public string Note { get { return note; } }
 

@@ -166,7 +166,9 @@ namespace EpsReader
         {
             if (!FigureFiles.Document(path))
             {
-                using (var page = new RasterPage(path, token))
+                using (var page = new RasterPage(path, token, false,
+                    previewDpi > 0 ? previewDpi : (zoom ?? 0) * deviceScale * 96,
+                    Math.Max(1,areaW-50)*deviceScale, Math.Max(1,areaH-50)*deviceScale))
                 {
                     var size = page.Layout(new ExportOptions { Dpi = 0 });
                     double requested = previewDpi > 0 ? previewDpi / 72.0 :
@@ -176,7 +178,7 @@ namespace EpsReader
                     int w = Math.Min(size.PixelsX, ExportLayout.Pixels(size.WidthPt * scale));
                     int h = Math.Min(size.PixelsY, ExportLayout.Pixels(size.HeightPt * scale));
                     return new Drawing { WidthPoints = size.WidthPt, HeightPoints = size.HeightPt,
-                        SourceWidth = size.PixelsX, SourceHeight = size.PixelsY, PageCount = page.FrameCount,
+                        SourceWidth = page.Metafile ? 0 : size.PixelsX, SourceHeight = page.Metafile ? 0 : size.PixelsY, PageCount = page.FrameCount,
                         Bitmap = page.Pixels(w, h, 96, 96, false, token) };
                 }
             }

@@ -84,6 +84,7 @@ namespace EpsReader
             FinishScaling();
             HideLens();
             if (copying != null) copying.Cancel();
+            if (tab.Page > 1) { tab.Page = 1; LoadCurrent(); return; }
             quality.ChangeFile(files[index]);
             RefreshThumbnail();
             Render();

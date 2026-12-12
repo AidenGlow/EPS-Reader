@@ -61,7 +61,7 @@ namespace EpsReader
             galleryToggle.IsEnabled = true;
             bool show = galleryToggle.IsChecked == true;
             Find<Border>("GalleryPanel").Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            Find<TextBlock>("GalleryTitle").Text = "图片  ·  " + files.Count;
+            Find<TextBlock>("GalleryTitle").Text = Language.T("图片  ·  ","Images  ·  ") + files.Count;
             gallery.SelectedIndex = index;
             if (show) gallery.ScrollIntoView(gallery.SelectedItem);
             RequestThumbnails();

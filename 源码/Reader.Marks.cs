@@ -38,7 +38,7 @@ namespace EpsReader
             get
             {
                 List<Mark> items;
-                return files.Count > 0 && history.TryGetValue(files[index], out items) ? items : null;
+                return files.Count > 0 && history.TryGetValue(MarkKeyPath, out items) ? items : null;
             }
         }
 
@@ -118,7 +118,7 @@ namespace EpsReader
             double y = Math.Abs(point.Y - draft.A.Y) * picture.ActualHeight;
             if (draft.Type == MarkType.Text || (draft.Type == MarkType.Box ? Math.Min(x,y) : Math.Max(x,y)) >= 2)
             {
-                if (Marks == null) history[files[index]] = new List<Mark>();
+                if (Marks == null) history[MarkKeyPath] = new List<Mark>();
                 Marks.Add(draft);
             }
             draft = null;
@@ -137,7 +137,7 @@ namespace EpsReader
         {
             if (draft != null) { CancelMark(); return; }
             if (Marks == null) return;
-            if (clear || Marks.Count == 1) history.Remove(files[index]);
+            if (clear || Marks.Count == 1) history.Remove(MarkKeyPath);
             else Marks.RemoveAt(Marks.Count - 1);
             DrawMarks(); UpdateMarkButtons();
         }
@@ -163,12 +163,12 @@ namespace EpsReader
             bool ready = drawing != null;
             bool any = ready && Marks != null;
             annotate.IsEnabled = ready || Marking;
-            annotate.Content = any ? "标注与测量 (" + Marks.Count + ")" : "标注与测量";
+            annotate.Content = Language.T("标注与测量","Annotate") + (any ? " (" + Marks.Count + ")" : "");
             Find<Button>("UndoMark").IsEnabled = Find<Button>("ClearMarks").IsEnabled = any;
             Find<Button>("SaveMarks").IsEnabled = any && copying == null;
             if (Selecting) return;
             var copy = Find<Button>("Copy");
-            copy.Content = Marking && any ? "复制标注图" : "复制图片";
+            copy.Content = Language.Label(Marking && any ? "复制标注图" : "复制图片");
             copy.ToolTip = Marking && any ? "复制带标注的图片（Ctrl+C）" : "按指定 DPI 复制整张图（Ctrl+C）";
         }
 
@@ -263,7 +263,7 @@ namespace EpsReader
         async void OutputMarks(bool save)
         {
             if (drawing == null || copying != null || Marks == null || draft != null || !Marking) return;
-            string path = files[index];
+            string path = WorkingPath;
             int dpi = DpiOptions.Value(copyDpi);
             var overlay = (DrawingBrush)layer.Background;
             double pixels = drawing.SourceWidth > 0 ? (double)drawing.SourceWidth*drawing.SourceHeight :
@@ -272,7 +272,7 @@ namespace EpsReader
             {
                 status.Text = "标注图上限 3200 万像素，请降低文档 DPI 或缩小位图。"; return;
             }
-            string target = save ? ImageOutput.Choose(window, "导出标注", "_标注", true, path) : null;
+            string target = save ? ImageOutput.Choose(window, "导出标注", "_标注", true, files[index]) : null;
             if (save && target == null) return;
             var job = copying = new CancellationTokenSource();
             var token = job.Token;
