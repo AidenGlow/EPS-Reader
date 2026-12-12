@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://aidenglow.github.io/EPS-Reader/eps/">
 <meta property="og:image" content="https://aidenglow.github.io/EPS-Reader/assets/eps-viewer.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../style.css?v=1.5.0">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "TechArticle",
@@ -36,7 +36,7 @@
 <body>
 <header><nav class="wrap" aria-label="主导航">
 <a class="brand" href="../"><img width="34" height="34" src="../assets/icon.png" alt="">科研图阅</a>
-<a class="hide" href="../#formats">支持格式</a>
+<a class="hide" href="../#conversion">格式互转</a>
 <a href="../eps/">EPS 教程</a>
 <a class="hide" href="../#faq">常见问题</a>
 <a class="git" href="https://github.com/AidenGlow/EPS-Reader">GitHub ↗</a>
@@ -45,8 +45,8 @@
 <a href="../">← 科研图阅首页</a>
 <h1>Windows 怎么打开 EPS 文件？</h1>
 <p class="lead">如果双击 .eps 文件时系统要求选择应用，可以用科研图阅直接预览。它支持 EPS、EPSF 和 EPSI，也能打开 PDF、SVG、PNG、JPEG、TIFF 等科研图片。</p>
-<div class="actions"><a class="btn" href="https://github.com/AidenGlow/EPS-Reader/releases/download/v1.4.1/EPS-Reader-Windows-x64.exe"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg>下载 Windows 版</a><a href="https://github.com/AidenGlow/EPS-Reader/releases/tag/v1.4.1">版本说明 ↗</a></div>
-<p class="meta">Windows 10 / 11 · x64 · 单文件 EXE · 39.75 MiB</p>
+<div class="actions"><a class="btn" href="https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg>下载 Windows 版</a><a href="https://github.com/AidenGlow/EPS-Reader/releases/tag/v1.5.0">版本说明 ↗</a></div>
+<p class="meta">Windows 10 / 11 · x64 · 单文件 EXE · 39.76 MiB</p>
 <h2>打开 EPS 并放大公式</h2>
 <ol><li>运行下载的 EXE，点击「打开文件」或将 EPS 拖到窗口里。没有现成的图片时，点击「查看示例」即可练习。</li>
 <li>把鼠标移到公式上，滚动滚轮放大或缩小。按住 Shift 临时查看 3 倍放大镜，按 Ctrl + 0 回到适应窗口。</li>
@@ -59,13 +59,14 @@
 <dt>EPS 转 PNG 或 JPEG</dt><dd>JPG 与 JPEG 是同一种有损格式，输出时可分别选择扩展名。公式与细线图建议选 PNG。需要透明背景时勾选「透明 PNG」，文件中已经绘制的白色仍保留。</dd>
 <dt>EPS 转 TIFF</dt><dd>TIF 与 TIFF 都使用无损压缩。按期刊要求设置转换 DPI 和目标宽度。例如 85 mm 宽的插图在 300 DPI 时约为 1004 像素宽，在 1200 DPI 时约为 4016 像素宽。预览 DPI 单独设置，不影响导出。</dd>
 <dt>EPS 转 PDF 或 SVG</dt><dd>需要保留曲线和矢量结构时，优先尝试 PDF。SVG 保留可转换的矢量路径，文字转为轮廓。导出后建议放大核对公式和特殊符号。</dd>
+<dt>EPS 转 GIF、WebP、EMF 或 WMF</dt><dd>GIF 和 WebP 输出静态图，GIF 最多 256 色。EMF 和 WMF 将渲染后的位图嵌入图元文件。可在<a href="../#conversion">双向转换图</a>中查看全部格式。</dd>
 <dt>PNG、JPG、PDF 或 SVG 转 EPS</dt><dd>切换到「图片 → EPS（指定 DPI）」。位图按原始像素嵌入，改变 DPI 仅影响放置尺寸，不能修复原图缺失的细节。</dd>
 </dl>
 <h2>只导出一条公式或一个子图</h2>
-<p>选择「框选局部」，用鼠标框住所需内容。拖动控制点调整边界，方向键微调位置。按 Ctrl + C 复制，或按 Ctrl + S 保存为 PNG、JPEG、TIFF、PDF、EPS 或 SVG。</p>
+<p>选择「框选局部」，用鼠标框住所需内容。拖动控制点调整边界，方向键微调位置。按 Ctrl + C 复制，或按 Ctrl + S 保存为任一支持的格式。</p>
 <p>需要标注的图片可进入「标注与测量」添加箭头、文字和测距线。退出软件前记得另存标注图。</p>
 <p><a href="../assets/eps-annotated.png">查看带测距标注的 PNG 样图 ↗</a></p>
 </main>
-<footer><div class="wrap"><strong>科研图阅 · EPS Reader</strong><a href="https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.4.1.zip">源码 ZIP</a><a href="https://github.com/AidenGlow/EPS-Reader/blob/main/使用说明.md">使用说明</a><a href="https://github.com/AidenGlow/EPS-Reader/issues">反馈问题 ↗</a></div></footer>
+<footer><div class="wrap"><strong>科研图阅 · EPS Reader</strong><a href="https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip">源码 ZIP</a><a href="https://github.com/AidenGlow/EPS-Reader/blob/main/使用说明.md">使用说明</a><a href="https://github.com/AidenGlow/EPS-Reader/issues">反馈问题 ↗</a></div></footer>
 </body>
 </html>

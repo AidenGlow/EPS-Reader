@@ -61,10 +61,10 @@ namespace EpsReader
         readonly Brush checkerboard;
         readonly FileQueue[] queues = { new FileQueue(), new FileQueue(), new FileQueue() };
         static readonly string[][] Allowed = { FigureFiles.All, FigureFiles.Images.Concat(new[] { ".pdf", ".svg" }).ToArray(), FigureFiles.Images };
-        static readonly string[][] Extensions = {new[] {"png","jpg","jpeg","tif","tiff","bmp","pdf","eps","svg"}, new[] {"eps"}, new[] {"png","jpg","jpeg","tif","tiff","bmp","gif","webp"}};
+        static readonly string[][] Extensions = {new[] {"png","jpg","jpeg","tif","tiff","bmp","pdf","eps","svg","gif","webp","emf","wmf","epsf","epsi"}, new[] {"eps","epsf","epsi"}, new[] {"png","jpg","jpeg","tif","tiff","bmp","gif","webp","emf","wmf"}};
         static readonly string[][] Labels = Extensions.Select(group => group.Select(ext =>
             ext == "webp" ? "WebP" : ext.ToUpperInvariant()).ToArray()).ToArray();
-        bool PhysicalSize { get { return Exporting && (Extension == "pdf" || Extension == "eps" || Extension == "svg"); } }
+        bool PhysicalSize { get { return Exporting && FigureFiles.Documents.Contains("." + Extension); } }
         string DpiKey { get { return new[] {"ExportDpi","ImportDpi","RasterDpi"}[mode.SelectedIndex]; } }
         string Extension { get { return Extensions[mode.SelectedIndex][format.SelectedIndex]; } }
         FileQueue Items { get { return queues[mode.SelectedIndex]; } }
@@ -155,7 +155,6 @@ namespace EpsReader
             changing = true;
             format.ItemsSource = Labels[mode.SelectedIndex];
             format.SelectedIndex = 0;
-            format.IsEnabled = mode.SelectedIndex != 1;
             DpiOptions.Populate(dpi, DpiKey, Exporting ? null : "沿用原图");
             El<DataGrid>("Queue").ItemsSource = Items;
             if (Items.Count > 0) El<DataGrid>("Queue").SelectedIndex = 0;
@@ -174,11 +173,15 @@ namespace EpsReader
             El<TextBlock>("SizeMode").Visibility = PhysicalSize ? Visibility.Visible : Visibility.Collapsed;
             string codec = ImageOutput.Codec(Extension);
             El<TextBlock>("Hint").Text = codec == "jpg" ? "JPG 和 JPEG 编码相同，均为有损压缩，透明处铺白。多页取首页。保留细节可选 TIFF 或 PNG。" :
+                codec == "emf" || codec == "wmf" ? "输出为含位图的 Windows 图元文件，透明处铺白。文档按 DPI 渲染，不保留可编辑的矢量路径。" :
+                codec == "gif" ? "仅输出静态 GIF，最多 256 色，透明处铺白。多页或动画只取第一张。" :
+                codec == "webp" ? "输出静态 WebP，采用无损压缩。多页或动画只取第一张。" :
+                Extension == "epsi" ? "输出含单色预览的 EPSI 文件，文档尽量保留矢量路径。多页取首页。" :
                 codec == "tif" ? "TIF 和 TIFF 均使用无损压缩。文档按 DPI 栅格化，多页取首页。位图未设目标宽度时保留原像素尺寸。" :
                 Exporting ? (PhysicalSize ? "按物理尺寸输出，尽量保留矢量路径。位图按原像素嵌入，不会自动转为矢量路径。多页取首页。" :
                 "支持混合格式和裁白边。位图未设宽度时保留原始像素。多页文件取首页。") : mode.SelectedIndex == 1 ?
                 "支持位图、PDF 和 SVG。位图保留原始像素，文档取首页。" :
-                "支持 PNG、JPEG、TIFF、BMP、GIF 和静态 WebP 互转，也可读取 EMF、WMF。多帧取首帧。";
+                "支持 PNG、JPEG、TIFF、BMP、GIF、静态 WebP、EMF、WMF 互转。多帧取首帧。";
             Preview();
         }
 

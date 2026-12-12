@@ -179,7 +179,7 @@ namespace EpsReader
             int padY = checked((int)Math.Round(pad * dy));
             if (options.NativePixels && padX == 0 && padY == 0 && plan.PixelsX == crop.PixelWidth && plan.PixelsY == crop.PixelHeight
                 && SaveNative(crop, dx, dy, path, ext, token)) return;
-            var pixels = Pixels(crop, plan.PixelsX, plan.PixelsY, dx, dy, ext == "jpg" || ext == "bmp" || ext == "gif", token,
+            var pixels = Pixels(crop, plan.PixelsX, plan.PixelsY, dx, dy, options.Opaque, token,
                 padX, padY, options.Transparent && ext == "png");
             Encode(path, pixels, ext, token);
         }
@@ -200,12 +200,12 @@ namespace EpsReader
             BitmapSource crop = region.HasValue ? new CroppedBitmap(Bitmap, area) : Bitmap;
             if (options.DocumentOutput)
             {
-                FigureFiles.SaveEmbedded(crop, area.Width * 72.0 / options.Dpi, area.Height * 72.0 / options.Dpi, path, options.Extension, token);
+                FigureFiles.SaveEmbedded(crop, area.Width * 72.0 / options.Dpi, area.Height * 72.0 / options.Dpi, path, options.Codec, token);
                 return;
             }
             string codec = options.Codec;
             if (options.NativePixels && SaveNative(crop, options.Dpi, options.Dpi, path, codec, token)) return;
-            var pixels = Pixels(crop, area.Width, area.Height, options.Dpi, options.Dpi, codec == "jpg", token);
+            var pixels = Pixels(crop, area.Width, area.Height, options.Dpi, options.Dpi, options.Opaque, token);
             Encode(path, pixels, codec, token);
         }
 
@@ -250,6 +250,7 @@ namespace EpsReader
                 case "tif": encoder = new TiffBitmapEncoder {Compression = TiffCompressOption.Zip}; break;
                 case "bmp": encoder = new BmpBitmapEncoder(); break;
                 case "gif": encoder = new GifBitmapEncoder(); break;
+                case "emf": case "wmf": ExtraFormats.WriteMetafile(path, pixels, ext, token); return;
                 default: throw new InvalidDataException("不支持此输出格式。");
             }
             encoder.Frames.Add(BitmapFrame.Create(pixels));

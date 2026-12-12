@@ -1,10 +1,10 @@
 # 科研图阅 · Windows EPS 阅读器与科研图片转换工具
 
-**[下载 v1.4.1 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.4.1/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.4.1.zip)
+**[下载 v1.5.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip)
 
 科研图阅（EPS Reader）是一款中文 Windows 桌面应用，可直接打开 **EPS、EPSF、EPSI**，批量将 EPS 转成 PNG、JPEG、TIFF、BMP、PDF 或 SVG。支持图片转 EPS、局部导出、标注测距和两版差异高亮。
 
-**支持打开**　EPS · PDF · SVG · PNG · JPEG / JPG · TIFF / TIF · BMP · GIF · WebP · EMF · WMF
+**支持打开和双向转换**　EPS / EPSF / EPSI · PDF · SVG · PNG · JPEG / JPG · TIFF / TIF · BMP · GIF · WebP · EMF · WMF
 
 ![科研图阅显示 EPS 频率响应图、标注测量、左侧缩略图和右侧图片体检](docs/assets/eps-viewer.png)
 
@@ -25,9 +25,9 @@
 - **阅读和缩放**　在图片上直接滚动滚轮缩放，按住 Shift 查看 3 倍放大镜。预览支持自动分辨率及 72 至 1200 DPI 的六个固定档位。
 - **多格式与自动刷新**　支持批量浏览文件夹，按 Ctrl + Shift + O 选择目录，左右键翻图。支持 EPS、PDF、静态 SVG、PNG、JPEG、TIFF、BMP、GIF、静态 WebP、EMF 和 WMF。外部保存后可自动刷新。多页或多帧取首页或首帧，EMF、WMF 先栅格化。
 - **图片体检**　报告默认停靠在右侧，支持调整宽度、换边、收起和浮动。切换图片或刷新文件后自动更新。可查看尺寸、白边和色彩，检查文档中的字号、描边、字体资源及位图覆盖率，估算位图按 85 和 180 mm 排版的有效 DPI。
-- **复制与局部导出**　通过八个控制点和方向键调整选区。可复制图片或保存为 PNG、JPEG、TIFF、PDF、EPS 或 SVG。导出 PDF 时尽量保留文档中的文字和路径，位图按原像素嵌入。
+- **复制与局部导出**　通过八个控制点和方向键调整选区。可复制图片或导出为以上任一种格式。导出 PDF 时尽量保留文档中的文字和路径，位图按原像素嵌入。
 - **两版对比**　跨格式叠加，调节透明度，逐处查看变化。可将整张高亮差异图保存为 PNG。
-- **批量转换**　「多格式转换」可直接输出 PNG、JPG、JPEG、TIF、TIFF、BMP、PDF、EPS 和 SVG，另提供位图互转。SVG 保留可转换的矢量路径，文字转轮廓，位图按原像素嵌入。可设置栏宽、裁白边、加留白、保留目录结构及仅重试失败项。
+- **批量转换**　「多格式转换」可在 15 个扩展名间双向转换。[点击官网的格式图查看各方向](https://aidenglow.github.io/EPS-Reader/#conversion)。EMF、WMF 输出内嵌位图，GIF 与 WebP 输出静态图，EPSI 含单色预览。SVG 保留可转换的矢量路径，文字转轮廓，位图按原像素嵌入。可设置栏宽、裁白边、加留白、保留目录结构及仅重试失败项。
 
 运行环境为 64 位 Windows 10 或 11。快捷键、支持的格式和 DPI 设置见[使用说明](使用说明.md)。
 

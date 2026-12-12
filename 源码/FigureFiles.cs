@@ -56,15 +56,20 @@ namespace EpsReader
             }
         }
 
-        public static void Export(string path, string output, ExportOptions options, Rect? selection, CancellationToken token)
+        public static void Export(string path, string output, ExportOptions options, Rect? selection, CancellationToken token, bool batch = false)
         {
-            if (Document(path))
+            using (var work = options.Extension == "epsi" ? new ScratchFolder() : null)
             {
-                EpsRaster.Export(path, output, options, selection, token);
-                return;
+                string target = work == null ? output : Path.Combine(work.Path, "source.eps");
+                if (Document(path)) EpsRaster.Export(path, target, options, selection, token);
+                else using (var page = new RasterPage(path, token,
+                    options.NativePixels && options.WidthMm <= 0 && (!options.Trim || options.MarginMm == 0)))
+                {
+                    if (batch) page.Save(target, options, page.Layout(options, token), token);
+                    else page.SaveRegion(target, options, selection, token);
+                }
+                if (work != null) ExtraFormats.WriteEpsi(target, output, token);
             }
-            using (var page = new RasterPage(path, token, options.NativePixels))
-                page.SaveRegion(output, options, selection, token);
         }
     }
 }

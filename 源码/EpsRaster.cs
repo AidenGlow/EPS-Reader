@@ -359,6 +359,12 @@ namespace EpsReader
             using (var work = new ScratchFolder())
             {
                 string result = RenderExport(input, work, options, selection, token);
+                if (options.Codec == "gif" || options.Codec == "webp" || options.Codec == "emf" || options.Codec == "wmf")
+                {
+                    using (var raster = new RasterPage(result, token))
+                        raster.SaveRegion(output, options, null, token);
+                    return;
+                }
                 File.Copy(result, output, true);
             }
         }
@@ -369,6 +375,7 @@ namespace EpsReader
             switch (options.Codec)
             {
                 case "png": device = options.Transparent ? "pngalpha" : "png16m"; break;
+                case "gif": case "webp": case "emf": case "wmf": device = "png16m"; break;
                 case "svg": case "pdf": device = "pdfwrite -dAutoRotatePages=/None"; break;
                 case "eps": device = "eps2write -dAutoRotatePages=/None"; break;
                 case "jpg": device = "jpeg -dJPEGQ=95"; break;
@@ -399,7 +406,7 @@ namespace EpsReader
                 File.Copy(page, Path.Combine(work.Path, file));
                 args += "-dUseCropBox ";
             }
-            else if (adjusted || options.Extension == "eps")
+            else if (adjusted || options.Codec == "eps")
             {
                 file = "layout.ps";
                 string wrapper = string.Format(Inv, "%!PS\n<< /PageSize [{0:0.########} {1:0.########}] >> setpagedevice\n" +
@@ -420,7 +427,7 @@ namespace EpsReader
             RunTool("gswin64c.exe", work.Path, args + "-f " + file, token);
             token.ThrowIfCancellationRequested();
             string result = Path.Combine(work.Path, "result");
-            if (options.Extension == "eps") return FrameEps(result, layout, token);
+            if (options.Codec == "eps") return FrameEps(result, layout, token);
             return options.Extension == "svg" ? SvgFromPdf(work.Path, result, token) : result;
         }
 

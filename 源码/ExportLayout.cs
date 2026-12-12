@@ -14,7 +14,8 @@ namespace EpsReader
         public int Dpi = 300;
         public double WidthMm, MarginMm;
         public bool Trim, Transparent;
-        public bool DocumentOutput { get { return Extension == "eps" || Extension == "pdf" || Extension == "svg"; } }
+        public bool DocumentOutput { get { return Codec == "eps" || Codec == "pdf" || Codec == "svg"; } }
+        public bool Opaque { get { return Codec == "jpg" || Codec == "bmp" || Codec == "gif" || Codec == "emf" || Codec == "wmf" || Codec == "eps"; } }
     }
 
     internal sealed class ExportLayout

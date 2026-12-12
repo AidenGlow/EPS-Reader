@@ -15,7 +15,7 @@ namespace EpsReader
             var dialog = new SaveFileDialog {
                 Title = title, InitialDirectory = Path.GetDirectoryName(source),
                 FileName = Path.GetFileNameWithoutExtension(source) + suffix,
-                Filter = pngOnly ? "PNG 图片|*.png" : "PNG 图片|*.png|PDF 文档|*.pdf|EPS 图片|*.eps|SVG 图片|*.svg|JPG 图片|*.jpg|JPEG 图片|*.jpeg|TIF 图片|*.tif|TIFF 图片|*.tiff",
+                Filter = pngOnly ? "PNG 图片|*.png" : "PNG 图片|*.png|PDF 文档|*.pdf|EPS 图片|*.eps|SVG 图片|*.svg|JPG 图片|*.jpg|JPEG 图片|*.jpeg|TIF 图片|*.tif|TIFF 图片|*.tiff|BMP 图片|*.bmp|GIF 静态图片|*.gif|WebP 静态图片|*.webp|EMF 内嵌位图|*.emf|WMF 内嵌位图|*.wmf|EPSF 图片|*.epsf|EPSI 带预览|*.epsi",
                 AddExtension = true, OverwritePrompt = true
             };
             while (dialog.ShowDialog(owner) == true)
@@ -27,20 +27,21 @@ namespace EpsReader
                     continue;
                 }
                 string ext = Extension(path);
-                if (ext == "png" || (!pngOnly && (ext == "jpg" || ext == "tif" || ext == "pdf" || ext == "eps" || ext == "svg"))) return path;
-                MessageBox.Show(owner, pngOnly ? "请选择 PNG 扩展名。" : "请选择 PNG、JPEG、TIFF、PDF、EPS 或 SVG 扩展名。", title);
+                if (ext == "png" || (!pngOnly && FigureFiles.Supported(path))) return path;
+                MessageBox.Show(owner, pngOnly ? "请选择 PNG 扩展名。" : "请选择列表中支持的文件扩展名。", title);
             }
             return null;
         }
 
         public static string Extension(string path)
         {
-            return Codec(Path.GetExtension(path));
+            return Path.GetExtension(path).TrimStart('.').ToLowerInvariant();
         }
 
         public static string Codec(string suffix)
         {
             string ext = suffix.TrimStart('.').ToLowerInvariant();
+            if (ext == "epsf" || ext == "epsi") return "eps";
             return ext == "jpeg" ? "jpg" : ext == "tiff" ? "tif" : ext;
         }
 
