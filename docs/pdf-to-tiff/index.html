@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 转 TIFF 在线转换｜论文插图 DPI 与毫米像素换算 · 科研图阅</title>
+<meta name="description" content="用浏览器将 PDF 或 EPS 转成 TIFF，按单栏 85 mm、双栏 180 mm 或自定义宽度计算 300、600、1200 DPI 的输出像素。支持多页 PDF 拆分，文件在本地处理。">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://aidenglow.github.io/EPS-Reader/pdf-to-tiff/">
+<link rel="icon" href="../assets/icon.png">
+<link rel="sitemap" type="application/xml" href="../sitemap.xml">
+<link rel="stylesheet" href="../style.css?v=discover-1">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="PDF 转 TIFF 在线转换｜论文插图 DPI 与毫米像素换算 · 科研图阅">
+<meta property="og:description" content="用浏览器将 PDF 或 EPS 转成 TIFF，按单栏 85 mm、双栏 180 mm 或自定义宽度计算 300、600、1200 DPI 的输出像素。支持多页 PDF 拆分，文件在本地处理。">
+<meta property="og:url" content="https://aidenglow.github.io/EPS-Reader/pdf-to-tiff/">
+<meta property="og:image" content="https://aidenglow.github.io/EPS-Reader/assets/eps-viewer.png">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../calculator.js"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="主导航">
+<a class="brand" href="../"><img width="34" height="34" src="../assets/icon.png" alt="">科研图阅</a>
+<a href="../eps/">EPS 教程</a><a class="hide" href="../en/" hreflang="en">English</a>
+<a class="git" href="https://github.com/AidenGlow/EPS-Reader">GitHub ↗</a>
+</nav></header>
+<main>
+<div class="guide wrap">
+<a href="../">← 科研图阅首页</a>
+<h1>PDF 转 TIFF 在线转换</h1>
+<p class="lead">在浏览器里把论文插图导出为 TIFF，文件留在本机。想保留 PDF 的原始页面尺寸？<a href="../app/#format=tiff">直接打开转换器 →</a></p>
+<section id="calculator" aria-labelledby="calc-title">
+<h2 id="calc-title">投稿尺寸计算器</h2>
+<p>输入成图宽度（含留白），选择期刊要求的 DPI。打开工作台时会自动填好 TIFF 导出参数。</p>
+<div class="calc-grid">
+<label>目标宽度（mm）<input type="number" id="mm" required min="0.1" max="2000" step="any" value="85"></label>
+<label>导出分辨率<select id="density"><option value="300">300 DPI</option><option value="600" selected>600 DPI</option><option value="1200">1200 DPI</option></select></label>
+<div>输出宽度<output id="pixels" for="mm density">2008 px</output></div>
+</div>
+<div class="preset"><button data-size="85" aria-pressed="true">单栏 · 85 mm</button><button data-size="180" aria-pressed="false">双栏 · 180 mm</button></div>
+<a class="online" id="convert" href="../app/#format=tiff&amp;dpi=600&amp;width=85">按此设置在线转 TIFF →</a>
+<noscript>请启用 JavaScript 进行实时计算。</noscript>
+</section>
+<h2>一页 PDF 怎么导出成一张 TIFF？</h2>
+<ol>
+<li>选择上方的宽度和 DPI，进入工作台，拖入 PDF。多页文件可在画布底部翻到目标页。</li>
+<li>在「转换与导出」中核对输出像素。若 PDF 带整页空白，可先框选插图，或在「裁切、留白与压缩」里裁白边，留意浅色曲线是否完整。</li>
+<li>点击「导出当前图片」，再打开生成的 TIFF 检查坐标轴、公式和细线。需要整份 PDF 时，进入「拼版与拆分」选择「按页拆分 PDF 并导出 ZIP」，最多 200 页。普通批量导出只取每个 PDF 的首页。</li>
+</ol>
+<h2>300 DPI 和 600 DPI 相差多少？</h2>
+<p>像素宽度 = 毫米宽度 × DPI ÷ 25.4，四舍五入到整数。以下仅为常见栏宽示例，具体以期刊要求为准。</p>
+<table><thead><tr><th>成图宽度</th><th>300 DPI</th><th>600 DPI</th><th>1200 DPI</th></tr></thead>
+<tbody><tr><th>85 mm</th><td>1004 px</td><td>2008 px</td><td>4016 px</td></tr>
+<tr><th>180 mm</th><td>2126 px</td><td>4252 px</td><td>8504 px</td></tr></tbody></table>
+<p>保持尺寸不变，DPI 翻倍时，像素总量约为原来的四倍。遇到内存限制，可缩小成图宽度、只导出选区，或使用 Windows 版。</p>
+<h2>转换会损失清晰度吗？</h2>
+<p>PDF 的矢量文字和曲线会按导出 DPI 栅格化，TIFF 的无损压缩保留这些像素。扫描件或 JPG 的清晰度受原始像素限制，提高 DPI 无法恢复丢失的细节。需要保留矢量内容时，请保留原始 PDF。</p>
+<p><a href="../eps/">如何打开 EPS 和转换格式</a> · <a href="../app/#format=png">PDF 转 PNG</a> · <a href="../app/#format=jpg">PDF 转 JPG</a></p>
+</div>
+</main>
+<footer><div class="wrap"><strong>科研图阅 · EPS Reader</strong><a href="../app/">在线使用</a><a href="https://github.com/AidenGlow/EPS-Reader/releases/latest">下载 Windows 版</a><a href="https://github.com/AidenGlow/EPS-Reader/issues">反馈问题 ↗</a></div></footer>
+</body>
+</html>

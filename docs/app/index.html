@@ -5,8 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>科研图阅网页版 · 在线打开 EPS、PDF、SVG 与科研图片转换</title>
-<meta name="description" content="在浏览器本地查看 EPS、PDF、SVG、TIFF 等科研图片，检查尺寸、框选局部、比较差异并批量转换。图片无需上传。">
+<title>在线打开 EPS、PDF、SVG 与 TIFF 图片｜科研图阅网页版</title>
+<meta name="description" content="免安装的在线 EPS 阅读器。打开 EPS、PDF、SVG 和 TIFF，放大公式、对比图片，批量转换为 PNG、PDF、JPG 或 TIFF。浏览器本地运行，无需上传。">
+<meta property="og:title" content="科研图阅网页版 · 在线打开 EPS、PDF、SVG 和 TIFF">
+<meta property="og:description" content="在浏览器本地查看、标注、对比和转换科研图片，无需上传，支持离线运行。">
+<meta property="og:url" content="https://aidenglow.github.io/EPS-Reader/app/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://aidenglow.github.io/EPS-Reader/app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{
+  "@context":"https://schema.org",
+  "@type":"WebApplication",
+  "name":"科研图阅网页版",
+  "alternateName":"EPS Reader Online",
+  "url":"https://aidenglow.github.io/EPS-Reader/app/",
+  "applicationCategory":"MultimediaApplication",
+  "operatingSystem":"Any",
+  "browserRequirements":"JavaScript, WebAssembly",
+  "inLanguage":["zh-CN","en"],
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}
+}</script>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#115fdb">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -30,7 +48,7 @@
 <input type="file" id="files" multiple hidden accept=".eps,.epsi,.epsf,.pdf,.svg,.tif,.tiff,.png,.jpeg,.jpg,.webp,.gif,.bmp,.emf,.wmf">
 <input type="file" hidden id="reopen"><input type="file" id="folder" multiple hidden webkitdirectory>
 <main id="start">
-  <div class="intro"><h1>科研图片工作台</h1><p>预览、对比与批量转换</p></div>
+  <div class="intro"><h1>科研图片工作台</h1><p>在线打开 EPS、PDF、SVG 和 TIFF</p><strong id="preset"></strong></div>
   <section id="drop">
     <svg class="art" viewBox="0 0 224 134" aria-hidden="true">
       <g transform="rotate(-12 100 80)"><rect x="31" y="22" width="131" height="92" rx="9" fill="#d3e4ff" stroke="#a5c8ff"/></g>
@@ -48,6 +66,7 @@
     <button class="plain" id="sample">试用 EPS 示例 →</button>
   </section>
   <section class="formats"><strong>支持打开</strong><div id="formats"></div></section>
+  <div class="start-links"><a href="../eps/" data-en="../en/">EPS 打开教程</a><a href="../pdf-to-tiff/" data-en="../en/#calculator">PDF 转 TIFF 与尺寸计算</a><button class="plain" id="share">复制工具链接</button><span id="shared" role="status"></span></div>
   <noscript>请在支持 JavaScript 和 WebAssembly 的现代浏览器中打开。</noscript>
 </main>
 <nav id="bar" hidden>

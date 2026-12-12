@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>科研图阅 · 在线 EPS 阅读器与 Windows 科研图片转换工具 | EPS、PDF、SVG、TIFF</title>
-<meta name="description" content="在线或离线打开 EPS、PDF、SVG、TIFF，图片在浏览器本地处理。下载科研图阅 v1.6.1，适用于 Windows 10/11 的 EPS 阅读器。支持 EPS、PDF、SVG、PNG、JPEG、TIFF、BMP、GIF、WebP、EMF、WMF，可批量转换、检查字体与分辨率、标注测距和对比图片。">
+<title>科研图阅｜在线 EPS 阅读器、科研图片转换与 Windows 版下载</title>
+<meta name="description" content="在线打开 EPS、PDF、SVG 和 TIFF，批量将 EPS 转 PNG、PDF 或 SVG，按 300、600、1200 DPI 将 PDF 转 TIFF。浏览器本地处理，无需上传，另有 Windows 便携版。">
 <meta name="theme-color" content="#f7faff">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://aidenglow.github.io/EPS-Reader/">
+<link rel="alternate" hreflang="zh-CN" href="https://aidenglow.github.io/EPS-Reader/">
+<link rel="alternate" hreflang="en" href="https://aidenglow.github.io/EPS-Reader/en/">
+<link rel="alternate" hreflang="x-default" href="https://aidenglow.github.io/EPS-Reader/">
 <link rel="icon" href="./assets/icon.png">
 <link rel="sitemap" type="application/xml" href="./sitemap.xml">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="科研图阅 · Windows EPS 阅读器与科研图片转换工具 | EPS、PDF、SVG、TIFF">
-<meta property="og:description" content="下载科研图阅 v1.6.1，适用于 Windows 10/11 的 EPS 阅读器。支持 EPS、PDF、SVG、PNG、JPEG、TIFF、BMP、GIF、WebP、EMF、WMF，可批量转换、检查字体与分辨率、标注测距和对比图片。">
+<meta property="og:title" content="科研图阅｜在线 EPS 阅读器、科研图片转换与 Windows 版下载">
+<meta property="og:description" content="在线打开 EPS、PDF、SVG 和 TIFF，批量将 EPS 转 PNG、PDF 或 SVG，按 300、600、1200 DPI 将 PDF 转 TIFF。浏览器本地处理，无需上传，另有 Windows 便携版。">
 <meta property="og:url" content="https://aidenglow.github.io/EPS-Reader/">
 <meta property="og:image" content="https://aidenglow.github.io/EPS-Reader/assets/eps-viewer.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="./style.css?v=1.6.1-online">
+<link rel="stylesheet" href="./style.css?v=discover-1">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -49,7 +52,8 @@
 <a class="brand" href="./"><img width="34" height="34" src="./assets/icon.png" alt="">科研图阅</a>
 <a class="hide" href="./#conversion">格式互转</a>
 <a href="./eps/">EPS 教程</a>
-<a class="hide" href="./#faq">常见问题</a>
+<a class="hide" href="./pdf-to-tiff/">PDF 转 TIFF</a>
+<a href="./en/" lang="en" hreflang="en">English</a>
 <a class="git" href="https://github.com/AidenGlow/EPS-Reader">GitHub ↗</a>
 </nav></header>
 <main>
@@ -87,6 +91,12 @@
 </div><a id="full" href="assets/eps-viewer.png">查看原图 ↗</a></figcaption>
 </figure>
 </div></div>
+<div class="wrap shortcuts" aria-label="常用工具">
+<strong>常用工具</strong>
+<a href="./app/#format=png">EPS 转 PNG</a><a href="./app/#format=pdf">EPS 转 PDF</a>
+<a href="./pdf-to-tiff/">PDF 转 TIFF</a><a href="./pdf-to-tiff/#calculator">毫米与像素换算</a>
+<a href="./#faq">常见问题</a>
+</div>
 <section class="wrap features">
 <p class="overline">从预览到投稿</p>
 <h2>一张科研图，三次核对</h2>
@@ -130,7 +140,7 @@
 <div>
 <details><summary>可以直接在线打开 EPS 吗？</summary><p>进入<a href="./app/">科研图阅网页版</a>，选择或拖入文件。图片在本机处理，无需上传。等到显示「离线就绪」后，可在同一浏览器断网再打开。支持 EPS、PDF、SVG、PNG、JPEG、TIFF、BMP、GIF、WebP 和部分 EMF、WMF。可在支持安装的浏览器菜单中安装到桌面。</p></details>
 <details open><summary>Windows 如何打开 .eps 文件？</summary><p>下载并运行科研图阅，将 EPS 文件拖入窗口即可查看。已内置 Ghostscript，无需单独安装。可在设置中注册科研图阅，再由 Windows 选择 .eps 的默认打开方式。</p></details>
-<details><summary>PDF、JPG 转 TIFF 会损失画质吗？</summary><p>TIFF 使用无损压缩。PDF 中的矢量内容会先按所选 DPI 转成像素。JPG 不设目标宽度时保留原像素尺寸，转 TIFF 无法恢复 JPG 已经压缩掉的细节。JPG 和 JPEG 使用相同的有损编码。</p></details>
+<details><summary>PDF、JPG 转 TIFF 会损失画质吗？</summary><p>TIFF 使用无损压缩。PDF 中的矢量内容会先按所选 DPI 转成像素。可用<a href="./pdf-to-tiff/">投稿尺寸计算器</a>预估输出宽度。JPG 不设目标宽度时保留原像素尺寸，转 TIFF 无法恢复 JPG 已经压缩掉的细节。JPG 和 JPEG 使用相同的有损编码。</p></details>
 <details><summary>哪些格式有读取限制？</summary><p>EPS 包括 EPSF、EPSI。Windows 版支持 PDF 翻页和拆分，批量转换、对比与拼版取首页。多页 TIFF 和动画 GIF 读取首帧，SVG、WebP 支持静态图，EMF、WMF 读取时先栅格化，输出内嵌位图。双向转换不保证无损或保留可编辑路径。</p></details>
 <details><summary>PNG、JPG、PDF 和 SVG 可以转 EPS 吗？</summary><p>可以。进入「批量转换」，选择「图片 → EPS（指定 DPI）」。PDF 和 SVG 会尽量保留矢量内容，PNG、JPEG 等位图会按原像素嵌入 EPS，不会变成可编辑的矢量路径。</p></details>
 <details><summary>如何从 EPS 提取一张子图？</summary><p>打开「框选局部」，拖动八个控制点或用方向键微调，再点击「导出选区」。支持上方列出的 15 个扩展名。</p></details>

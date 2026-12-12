@@ -182,3 +182,7 @@ label:has(input[type=checkbox]){justify-content:flex-start;gap:6px}
  header{padding-inline:8px}
  #drop .row{flex-wrap:wrap}
 }
+.start-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px;gap:4px 16px;color:var(--accent);font-size:13px}
+#shared:empty,#preset:empty{display:none}
+#shared{overflow-wrap:anywhere;color:var(--good)}
+#preset{color:var(--accent);font-size:15px}

@@ -47,6 +47,25 @@ $('privacy').onclick=$('about').onclick=()=>$('help').showModal()
 $('close').onclick=()=>$('help').close()
 $('resolution').add(new Option('自动','0'),0)
 $('resolution').value='0'
+const launch=new URLSearchParams(location.hash.slice(1))
+const outputFormat=launch.get('format')
+if(['png','jpg','pdf','svg','tiff'].includes(outputFormat)){
+  $('format').value=outputFormat
+  const dpi=Number(launch.get('dpi')),width=Number(launch.get('width'))
+  if(dpiOptions.includes(dpi))$('dpi').value=dpi
+  if(width>=0.1&&width<=2000)$('width').value=width
+  $('preset').textContent='→ '+outputFormat.toUpperCase()+
+    (['pdf','svg'].includes(outputFormat)?'':' · '+$('dpi').value+' DPI')+
+    ($('width').value?' · '+$('width').value+' mm':'')
+}
+$('share').onclick=async()=>{
+  const url=new URL('./',location.href)
+  if(document.documentElement.lang==='en')url.hash='lang=en'
+  try{
+    await navigator.clipboard.writeText(url.href)
+    $('shared').textContent='链接已复制'
+  }catch{$('shared').textContent=url.href}
+}
 settings();offline()
 function message(text='',busy=false) {
   clearTimeout(toast)
@@ -907,4 +926,4 @@ $('sheet').onclick=()=>{
     return '拼版完成'
   })
 }
-language()
+language(launch.get('lang'))

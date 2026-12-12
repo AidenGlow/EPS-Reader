@@ -29,6 +29,11 @@ const labels={
   "设置": "Settings",
   "本地处理": "On device",
   "Windows 版 ↗": "Windows ↗",
+  "在线打开 EPS、PDF、SVG 和 TIFF": "Open EPS, PDF, SVG and TIFF online",
+  "EPS 打开教程": "EPS guide",
+  "PDF 转 TIFF 与尺寸计算": "PDF to TIFF calculator",
+  "复制工具链接": "Copy app link",
+  "链接已复制": "Link copied",
   "科研图片工作台": "Research figures",
   "预览、对比与批量转换": "Preview, compare and batch convert",
   "把图片拖到这里": "Drop figures here",
@@ -177,9 +182,9 @@ const labels={
   "批量写入所选目录": "Export to folder"
 }
 const fragments={'处理中':'Working','有效分辨率':'Effective resolution','预览缓存':'Preview cache','已刷新':'Reloaded','⚠ 请核对字体嵌入':'⚠ Check font embedding','⚠ 排版后字号过小':'⚠ Small text','⚠ 排版后线宽过细':'⚠ Thin lines','⚠ 导出 DPI 低于目标':'⚠ DPI below target','对比 · ':'Compare · ','在图上拖动以':'Drag to use ','处理失败 · ':'Failed · ','正在本机解析页面…':'Parsing locally…','正在本机加载 Ghostscript 并处理 ':'Ghostscript · ','叠加比例':'Blend','约 ':'≈ ',' 个':' objects','不写入 DPI。':'No density tag.','有损压缩。':'Lossy compression.','导出包含模拟色彩。':'Simulated colors included.'}
-export function language(){
+export function language(locale){
   let original=new WeakMap();const button=document.getElementById('lang')
-  let english=read('english',false)
+  let english=locale==='en'||read('english',false)
   function render(node){
     if(node.nodeType===3){
       if(node.parentElement?.closest('#name,#list,#tabs,#progress,#lang,script,style'))return
@@ -206,7 +211,9 @@ export function language(){
     }
   }
   const monitor=new MutationObserver(list=>{if(english)for(const m of list)for(const child of m.addedNodes)render(child)})
+  const links=Array.from(document.querySelectorAll('a[data-en]'),a=>[a,a.getAttribute('href')])
   function apply(){
+    for(const [a,href] of links)a.href=english?a.dataset.en:href
     document.documentElement.lang=english?'en':'zh-CN'
     button.textContent=english?'中文':'EN'
     render(document.documentElement)

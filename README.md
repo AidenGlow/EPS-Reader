@@ -1,8 +1,14 @@
-# 科研图阅 · Windows EPS 阅读器与科研图片转换工具
+# 科研图阅 · 在线 EPS 阅读器与 Windows 科研图片转换工具
 
 **[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.6.1 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.6.1/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.6.1.zip)
 
-[网页版](docs/app/) 支持 PWA 离线运行、科研图片投稿检查、多图拼版、PDF 拆分、矢量转换和批量处理，文件不会上传。首次访问请等待离线资源就绪。[网页说明与限制](docs/app/README.md) · [离线回归测试](源码/test-offline.cjs)。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
+[English guide](https://aidenglow.github.io/EPS-Reader/en/) · [Open EPS online](https://aidenglow.github.io/EPS-Reader/app/#lang=en) · [PDF to TIFF & DPI calculator](https://aidenglow.github.io/EPS-Reader/en/#calculator)
+
+Open EPS, PDF, SVG and TIFF files locally in your browser. Compare figures and convert EPS to PNG, PDF or SVG without uploading files. The web app works offline after the first download.
+
+**常用工具**　[EPS 转 PNG](https://aidenglow.github.io/EPS-Reader/app/#format=png) · [EPS 转 PDF](https://aidenglow.github.io/EPS-Reader/app/#format=pdf) · [PDF 转 TIFF 和投稿尺寸计算器](https://aidenglow.github.io/EPS-Reader/pdf-to-tiff/)
+
+[网页版](https://aidenglow.github.io/EPS-Reader/app/) 支持 PWA 离线运行、科研图片投稿检查、多图拼版、PDF 拆分、矢量转换和批量处理，文件不会上传。首次访问请等待离线资源就绪。[网页说明与限制](docs/app/README.md) · [离线回归测试](源码/test-offline.cjs)。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
 
 ## v1.6.1 显示与加载更新
 
