@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {ext,dimensions,previewScale,marks,full} from './graphics.js'
+import {drawing,coverage,bounds,difference} from './inspect.js'
+import {direct,details} from './precision.js'
+import {ext,dimensions,previewScale,marks,full,layout,transform,simulate} from './graphics.js'
 import {encode} from './encode.js'
 
 const notice = text => postMessage({text})
@@ -30,15 +32,15 @@ function inspect(page,meta) {
   try {
     const text=page.toStructuredText('preserve-images')
     let images=0, small=Infinity, res=Infinity
-    const fonts=new Set()
+    const fonts=new Set(),boxes=[]
     text.walk({
       onChar(c,origin,font,size){if(size>0) small=Math.min(small,size);fonts.add(font.getName())},
       onImageBlock(box,m,image){
-        images++
+        images++;boxes.push(box)
         res=Math.min(res,72*image.getWidth()/Math.hypot(m[0],m[1]),72*image.getHeight()/Math.hypot(m[2],m[3]))
       }
     })
-    Object.assign(meta,{images,fonts:[...fonts].slice(0,6).join('、'),small,res})
+    Object.assign(meta,{coverage:coverage(meta,boxes),images,fonts:[...fonts].slice(0,6).join('、'),small,res})
     text.destroy()
   } catch { /* The page can still be rendered without structured text. */ }
 }
@@ -46,7 +48,10 @@ async function open(file,index,preview,svg) {
   const type=ext(file)
   if(['eps','pdf','tif','tiff'].includes(type)) {
     let data=new Uint8Array(await file.arrayBuffer())
-    if(type==='eps') data=await gs(data,true)
+    if(type==='eps'){
+      data=await gs(data,true)
+      if(preview&&data.byteLength<=8*1048576)postMessage({pdf:new Blob([data],{type:'application/pdf'})})
+    }
     notice('正在本机解析页面…')
     const m=await mupdf()
     const tiff=type.startsWith('tif')
@@ -58,11 +63,11 @@ async function open(file,index,preview,svg) {
       const image=new m.Image(data)
       meta.w=image.getWidth();meta.h=image.getHeight()
       check(meta.w,meta.h,48e6)
-    } else if(preview) inspect(page,meta)
+    } else if(preview){inspect(page,meta);drawing(m,page,meta)}
     if(!(r>x&&b>y)) throw Error('无效页面尺寸')
-    return {meta,draw(device,w,h,area){
+    return {meta,draw(device,w,h,area,pad=0){
       const sx=w/area[2], sy=h/area[3], ax=sx/(r-x), ay=sy/(b-y)
-      page.run(device,[ax,0,0,ay,-x*ax-area[0]*sx,-y*ay-area[1]*sy])
+      page.run(device,[ax,0,0,ay,pad-x*ax-area[0]*sx,pad-y*ay-area[1]*sy])
     }}
   }
   const bitmap=svg?.bitmap || await createImageBitmap(file)
@@ -70,37 +75,50 @@ async function open(file,index,preview,svg) {
   check(bitmap.width,bitmap.height,48e6)
   return {meta,bitmap}
 }
-function render(source,w,h,area,m,alpha) {
+function render(source,w,h,area,m,alpha,consume=true) {
   const canvas=new OffscreenCanvas(w,h), ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!alpha){ctx.fillStyle='white';ctx.fillRect(0,0,w,h)}
   if(source.bitmap) {
     const {width,height}=source.bitmap
     ctx.drawImage(source.bitmap,area[0]*width,area[1]*height,area[2]*width,area[3]*height,0,0,w,h)
-    source.bitmap.close()
+    if(consume)source.bitmap.close()
   } else {
     const pix=new m.Pixmap(m.ColorSpace.DeviceRGB,[0,0,w,h],true)
-    pix.clear(255)
+    pix.clear(alpha?0:255)
     const dev=new m.DrawDevice(m.Matrix.identity,pix)
     source.draw(dev,w,h,area)
     dev.close()
     const img=ctx.createImageData(w,h)
     img.data.set(pix.getPixels())
+    if(alpha){
+      const d=img.data
+      for(let i=0;i<d.length;i+=4)if(d[i+3]&&d[i+3]!==255)
+        for(let j=i;j<i+3;j++)d[j]=d[j]*255/d[i+3]
+    }
     ctx.putImageData(img,0,0)
     dev.destroy();pix.destroy()
   }
   return canvas
 }
-async function documentOutput(source,canvas,w,h,area,fmt,dpi) {
+async function documentOutput(source,canvas,w,h,area,fmt,dpi,opts={}) {
   const m=await mupdf()
-  const width=canvas?w*72/dpi:source.meta.w*area[2]
-  const height=canvas?h*72/dpi:source.meta.h*area[3]
+  const pad=(opts.pad||0)*72/25.4
+  const width=canvas?w*72/dpi:opts.width?opts.width*72/25.4:source.meta.w*area[2]+2*pad
+  if(width<=2*pad)throw Error('留白超过目标尺寸')
+  const height=canvas?h*72/dpi:(width-2*pad)*source.meta.h*area[3]/(source.meta.w*area[2])+2*pad
   const buf=new m.Buffer()
   const writer=new m.DocumentWriter(buf,fmt==='svg'?'svg':'pdf','')
   const dev=writer.beginPage([0,0,width,height])
   if(canvas) {
     const png=await canvas.convertToBlob({type:'image/png'})
     dev.fillImage(new m.Image(new Uint8Array(await png.arrayBuffer())),[width,0,0,height,0,0],1)
-  } else source.draw(dev,width,height,area)
+  } else {
+    const path=new m.Path()
+    path.rect(pad,pad,width-pad,height-pad)
+    dev.clipPath(path,false,m.Matrix.identity)
+    source.draw(dev,width-2*pad,height-2*pad,area,pad)
+    dev.popClip()
+  }
   writer.endPage()
   writer.close()
   const data=buf.asUint8Array().slice()
@@ -114,45 +132,101 @@ async function documentOutput(source,canvas,w,h,area,fmt,dpi) {
     out.set(header);out.set(data.subarray(stop),header.length)
     return out
   }
-  return fmt==='eps'?gs(data,false):data
-}
-function highlight(canvas,ref) {
-  const {width:w,height:h}=canvas
-  const ctx=canvas.getContext('2d'), a=ctx.getImageData(0,0,w,h), b=ref.getContext('2d').getImageData(0,0,w,h).data
-  let changed=0
-  const rgb=a.data
-  for(let i=0;i<b.length;i+=4){
-    if(Math.abs(rgb[i]-b[i])>30||Math.abs(rgb[i+1]-b[i+1])>30||Math.abs(rgb[i+2]-b[i+2])>30){
-      rgb[i]=242;rgb[i+1]=32;rgb[i+2]=73;changed++
-    } else for(let j=i;j<i+3;j++) rgb[j]=rgb[j]*.62+96
+  if(!fmt.startsWith('eps'))return data
+  const eps=await gs(data,false)
+  if(fmt!=='epsi')return eps
+  const doc=m.Document.openDocument(data,'preview.pdf')
+  const factor=Math.min(240/width,240/height)
+  const pix=doc.loadPage(0).toPixmap(m.Matrix.scale(factor,factor),m.ColorSpace.DeviceGray,false)
+  const gray=pix.getPixels(),pw=pix.getWidth(),ph=pix.getHeight()
+  let preview='%%BeginPreview: '+pw+' '+ph+' 1 '+ph+'\n'
+  for(let y=0;y<ph;y++){
+    preview+='% '
+    for(let x=0;x<pw;x+=8){
+      let byte=0
+      for(let k=0;k<8&&x+k<pw;k++)if(gray[y*pw+x+k]<160)byte|=128>>k
+      preview+=byte.toString(16).padStart(2,'0')
+    }
+    preview+='\n'
   }
-  ctx.putImageData(a,0,0)
-  return changed/(w*h)
+  const end=new TextDecoder('latin1').decode(eps.subarray(0,8192)).indexOf('%%EndComments')
+  const at=eps.indexOf(10,Math.max(end,0))+1
+  const bytes=new TextEncoder().encode(preview+'%%EndPreview\n'),out=new Uint8Array(bytes.length+eps.length)
+  out.set(eps.subarray(0,at));out.set(bytes,at);out.set(eps.subarray(at),at+bytes.length)
+  return out
 }
-async function run({file,index=0,svg,ref,refSvg,fmt,dpi,area=full,shapes=[],zip}) {
+function pixels(source,w,h,area,m,alpha,opts,consume=true){
+  const {angle=0,fx,fy}=opts, odd=angle%2
+  if(!angle&&!fx&&!fy)return render(source,w,h,area,m,alpha,consume)
+  const [x,y,u,v]=area
+  const ax=fx?1-x-u:x,ay=fy?1-y-v:y
+  const raw=[[ax,ay,u,v],[ay,1-ax-u,v,u],[1-ax-u,1-ay-v,u,v],[1-ay-v,ax,v,u]][angle]
+  const tmp=render(source,odd?h:w,odd?w:h,raw,m,alpha,consume)
+  const out=new OffscreenCanvas(w,h),ctx=out.getContext('2d')
+  transform(ctx,w,h,opts);ctx.drawImage(tmp,-tmp.width/2,-tmp.height/2);ctx.resetTransform()
+  tmp.width=1
+  return out
+}
+async function run({file,index=0,svg,ref,refSvg,fmt,dpi,area=full,shapes=[],zip,opts={}}) {
   if(zip) {
     const {zipSync}=await import('./vendor/fflate/browser.js')
     return {bytes:zipSync(zip,{level:0})}
   }
-  const source=await open(file,index,!fmt,svg), {meta}=source
-  let [w,h]=dimensions(meta,dpi,area)
-  const docOut=['pdf','svg','eps'].includes(fmt)
-  if(docOut && meta.vector && !source.bitmap && !ref && !shapes.length)
-    return {bytes:await documentOutput(source,null,w,h,area,fmt,dpi)}
+  const {angle=0,fx,fy,width=0,pad=0,trim=false,alpha=true,vision='original',budget=5e6}=opts
+  const plain=!ref&&!shapes.length&&!angle&&!fx&&!fy&&vision==='original'
+  if(fmt&&plain&&opts.precision&&alpha&&!width&&!pad&&!trim&&area.every((x,i)=>x===full[i])){
+    if(opts.cap<24e6&&opts.sourcePixels>opts.cap)throw Error(LARGE)
+    const bytes=await direct(file,fmt,dpi)
+    if(bytes)return {bytes}
+  }
+  const source=await open(file,index,!fmt&&!opts.thumb,svg), {meta}=source
+  const m=source.draw?await mupdf():null
+  if(angle%2)[meta.w,meta.h]=[meta.h,meta.w]
+  if(!fmt&&!meta.vector)Object.assign(meta,details(new Uint8Array(await file.slice(0,1048576).arrayBuffer()),ext(file)))
+  if(fmt&&trim){
+    const [w,h]=dimensions(meta,dpi,area),s=previewScale(w,h,2e6)
+    const probe=pixels(source,Math.max(1,Math.floor(w*s)),Math.max(1,Math.floor(h*s)),area,m,false,opts,false)
+    const [x,y,u,v]=bounds(probe)
+    area=[area[0]+x*area[2],area[1]+y*area[3],u*area[2],v*area[3]]
+    probe.width=1
+  }
+  const docOut=['pdf','svg','eps','epsf','epsi'].includes(fmt)
+  if(docOut && meta.vector && !source.bitmap && plain)
+    return {bytes:await documentOutput(source,null,0,0,area,fmt,dpi,opts)}
+  let {w,h,margin}=layout(meta,dpi,area,fmt?opts:{})
   if(!fmt) {
-    const factor=previewScale(w,h)
+    const factor=previewScale(w,h,budget)
     w=Math.max(1,Math.floor(w*factor));h=Math.max(1,Math.floor(h*factor))
     if(meta.vector) meta.previewDpi=dpi*factor
   }
   check(w,h)
-  const canvas=render(source,w,h,area,source.draw?await mupdf():null,!ref&&['png','webp'].includes(fmt))
+  if(fmt&&w*h>(opts.cap||24e6))throw Error(LARGE)
+  const cw=w-2*margin,ch=h-2*margin
+  const transparent=fmt&&alpha&&!ref&&['png','webp','tif','tiff'].includes(fmt)
+  let canvas=pixels(source,cw,ch,area,m,transparent,opts)
   if(ref) {
     const other=await open(ref,0,false,refSvg)
-    meta.diff=highlight(canvas,render(other,w,h,area,other.draw?await mupdf():null,false))
+    const rh=opts.equal?Math.max(1,Math.round(cw*other.meta.h/other.meta.w*area[3]/area[2])):ch
+    const clipped=Math.min(ch,rh)
+    const crop=[area[0],area[1],area[2],area[3]*clipped/rh]
+    let second=render(other,cw,clipped,crop,other.draw?await mupdf():null,false)
+    if(clipped<ch){
+      const tmp=new OffscreenCanvas(cw,ch),ctx=tmp.getContext('2d')
+      ctx.fillStyle='white';ctx.fillRect(0,0,cw,ch);ctx.drawImage(second,0,0);second=tmp
+    }
+    Object.assign(meta,difference(canvas,second,opts.mix,opts.highlight))
+    second.width=1
   }
-  if(!fmt) return {meta,bitmap:canvas.transferToImageBitmap()}
-  marks(canvas.getContext('2d'),shapes,area)
-  const bytes=docOut?await documentOutput(source,canvas,w,h,area,fmt,dpi):await encode(canvas,fmt,dpi)
+  if(!fmt&&!opts.thumb)meta.bounds=bounds(canvas)
+  if(fmt)marks(canvas.getContext('2d'),shapes,area)
+  simulate(canvas.getContext('2d'),vision)
+  if(!fmt)return {meta,bitmap:canvas.transferToImageBitmap()}
+  if(margin){
+    const large=new OffscreenCanvas(w,h),ctx=large.getContext('2d')
+    if(!transparent){ctx.fillStyle='white';ctx.fillRect(0,0,w,h)}
+    ctx.drawImage(canvas,margin,margin);canvas.width=1;canvas=large
+  }
+  const bytes=docOut?await documentOutput(source,canvas,w,h,area,fmt,dpi):await encode(canvas,fmt,dpi,opts)
   return {bytes}
 }
 onmessage=async e=>{

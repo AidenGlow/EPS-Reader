@@ -8,23 +8,36 @@
 
 在仓库根目录执行 `python -m http.server 8000 --bind 127.0.0.1 --directory docs`，用现代浏览器访问 <http://127.0.0.1:8000/app/>。无需 Node 构建或后端。直接双击 HTML 无法加载模块。正式部署使用 GitHub Pages 的 main 分支 /docs 目录，需提供 JavaScript 和 WebAssembly 的正确 MIME 类型。
 
-## 处理范围
+## 安装与离线使用
 
-- EPS、EPSF、EPSI、PDF、静态 SVG、PNG、JPG / JPEG、TIF / TIFF、BMP、GIF、WebP。输出可选 EPS、PDF、SVG、PNG、JPG / JPEG、TIF / TIFF、BMP、GIF、WebP。浏览器需支持目标位图编码。多页 PDF 可翻页，批量取首页，TIFF 和动画取首帧。EMF、WMF 请使用桌面版。
-- EPS 在独立 Worker 的内存文件系统中经 Ghostscript 转成 PDF。MuPDF 解析页面和部分文字、位图信息。EPS 字体统计反映转换结果。位图有效分辨率及字号只作参考。SVG 经浏览器的图片模式栅格化，不向 DOM 注入文件内容。
-- PDF / EPS 转 PDF、EPS、SVG 时尽量保留矢量内容。矢量裁切可能保留框外对象。标注、对比、位图或 SVG 输入会转为栅格图，不提供位图描摹。导出面向 8 位屏幕图像，不保留专业色彩配置、全部元数据或原文件图层。GIF 限 256 色，WebP 与 JPEG 有损。
-- 滚轮缩放，拖动平移，双击适应。标注和选区只对当前文件当前页有效。测距按页面或原像素估算。差异以当前页为基准，对照图首页按比例重映射到相同宽高，任一 RGB 通道差值超过 30 即高亮。预览和导出分辨率不同会造成边缘差异。
-- 预览、导出分别支持 72、96、150、300、600、1200 DPI。位图不重采样，PNG、JPEG、TIFF、BMP 写入像素密度。预览限制 500 万像素、单边 6144。栅格导出限制 2400 万像素、单边 16384。SVG 解码检查整页。位图解码后限制 4800 万像素。高分辨率时可在 PDF 或 EPS 上先框选局部。
+1. 在同一浏览器中访问[工作台](https://aidenglow.github.io/EPS-Reader/app/)，首次联网载入静态资源约 26 MiB。看到「离线就绪」后，可断网重新打开工作台。浏览器支持时可点击「安装应用」或使用浏览器的安装菜单。若浏览器清除了网站数据，需要再次联网。
+2. 支持文件处理的浏览器可以在安装后把系统传入的文件交给应用，文件关联由系统和浏览器确认。网页版不修改 Windows 注册表，也不代替用户指定默认应用。设置中可检查网页更新。检测到新版本后，请等资源加载完成，保存工作并关闭所有工作台窗口，再重新打开。
+3. 普通打开、拖入及文件夹读取使用本机文件。需要监视 MATLAB 等程序的外部保存时，请用「设置 → 打开并关联本机文件」，允许读取。支持该接口的浏览器会在可见窗口空闲时，每两秒检查当前关联文件的时间和大小。普通打开可用刷新重新选择同名文件。刷新、切图和切页时请复核标注位置。
 
-## 数据流与验证
+## 图片工作台
 
-浏览器按需从同源下载脚本、渲染引擎和示例。应用没有上传接口、分析脚本或用户图片持久化逻辑。文件通过 File API 和结构化克隆交给 Worker。网页不把文件名、内容或渲染结果放入网络请求。每项作业完成、失败或取消后均终止 Worker。切换文件会释放旧画布，清空时移除文件引用、缩略图和临时 URL。浏览器负责实际内存回收。下载文件及剪贴板内容由用户管理。
+- 支持 EPS、EPSF、EPSI、PDF、静态 SVG、PNG、JPG / JPEG、TIF / TIFF、BMP、GIF、WebP、部分 EMF 和 WMF。图元格式输入按支持的绘图记录解析，输出内嵌 24 位 DIB。复杂的 GDI、EMF+、特殊字体及不支持的记录可能有差异。多页 PDF 可翻页或按页拆分，批量处理首页或首帧，动画与多页 TIFF 不作完整序列输出。
+- 标签和缩略图可切换文件。滚轮缩放，拖动平移，双击适应。自动预览按需提升清晰度，也可固定为 72、96、150、300、600、1200 DPI。Shift 临时放大，Ctrl + 0 适应，Page Up / Down 切图。框选后可拖动手柄或内部，方向键移动一个按原图导出 DPI 计算的像素，按住 Shift 移动十个。Ctrl + C 复制 PNG，Ctrl + S 保存，Ctrl + Z 撤销。剪贴板需浏览器授权。
+- 颜色、文字、矩形、箭头、测距和选区按文件及页码保留到当前会话结束。没有分辨率时，位图测距以 96 DPI 估算。色觉模拟是屏幕预估，当前页导出包含所选效果。对照图取首页，可等宽或拉伸对齐，使用叠加滑块或高亮，差异框按网格估算相邻区域。任一 RGB 通道相差超过 30 判为变化。
+- 体检可换边、拖动浮动和复制报告。字号、字体嵌入和描边只检查可识别的 PDF 对象。EPS 先转成 PDF，可能发生字体替换。覆盖率为图像框网格估算，白边为预览估算。投稿检查的参考阈值可修改，不替代具体期刊的投稿规范。转曲、复杂变换、混合色彩及选区需人工复核。
+- 宽度可选 85 mm、180 mm 或手动输入，包含四周留白。裁白边按低分辨率白底采样估计，极浅细节需要核对。一键投稿输出 TIFF，在宽度未填时使用 85 mm，DPI 至少为 300。提高位图 DPI 不会增加原始细节。拼版按列表顺序使用各文件的首页，自动添加子图标签。PDF 拆分限 200 页。
+- EPS、PDF、SVG 之间转换尽量保留路径。SVG 的矢量转换通过本地 jsPDF 与 svg2pdf.js 完成，过滤活动内容和外部资源，不支持所有字体、样式和特效。SVG 预览按浏览器图片模式解码。**矢量裁切可能保留框外对象，不可用于遮盖敏感内容。** 旋转、翻转、比较、模拟和加标注的文件通过 8 位画布导出。图元和位图没有自动描摹。
+- 未编辑且原尺寸时，开启透明及原色保留可直接处理部分 8 / 16 位 PNG 和 TIFF，包括灰度、RGB、ICC 数据及部分 CMYK TIFF。支持常规非交错 PNG 和按条带存储的原始、Deflate 或 LZW TIFF。复杂方向、EXIF、分平面、浮点、调色板、图层等不保证保留。部分 JPEG 可直接提取 ICC 或将 CMYK 像素写入 TIFF。保留原始数据另作备份。JPEG 有损，WebP 可选无损，GIF 最多 256 色。
 
-最多 40 个文件，每个 50 MiB。批量串行执行，结果合计上限 100 MiB，失败清单随 ZIP 返回。单个 Worker 最多运行 60 秒，整项操作最多 180 秒。这些限制不等同于浏览器进程的内存上限。仅打开可信文件。
+## 性能与数据范围
 
-复核时可在浏览器开发者工具的网络面板保留请求记录，试用 EPS 示例，选择本机多张图片，执行框选、差异导出和批量转换。检查 HTTP 请求只读取本站静态文件，清空后不再保留活动渲染 Worker。打开 640 × 420 pt 的示例，300 DPI 输出应为 2667 × 1750 px。
+只缓存清单中列出的同源静态资源。工作台不上传文件，不持久化原图、文件句柄、预览和导出内容。仅在本机记录界面偏好与最近 15 条处理参数，不记文件名，可清除。切换文件保留有上限的内存缓存；关闭标签、清空或离开时释放缓存引用。浏览器管理内存回收、下载与剪贴板。
+
+- 预览按设备限制为 200 万、500 万或 800 万像素，最长边 6144。预览 LRU 缓存最多 12 项，按像素估算上限 12、40 或 72 MiB。通常另可复用最多 16 MiB 的 EPS 转 PDF 中间结果及最近一次 8 MiB 以内的导出。低内存模式禁用这两项。拖动缩放停止 350 ms 后按需提高预览 DPI。
+- 设备资源充足且文件、DPI 等条件合适时，批量最多并行两项。其余逐项执行。每个渲染 Worker 最多运行 60 秒，整项操作上限 180 秒。可保留目录、查看进度和重试失败项。在支持目录写入的浏览器中可授权输出目录，已有文件自动加序号。取消后已写入文件仍会保留。
+- 每次最多 40 个输入文件，单文件 50 MiB。常规栅格导出 2400 万像素，单边 16384，ZIP 源数据合计最多 100 MiB；节省内存模式常规栅格处理和 ZIP 减半。部分直通转换有独立限制，SVG 解码检查整页。缓存预算不代表整个浏览器进程的内存上限。仅打开可信文件。
+
+## 开发与复测
+
+改动网页资源后，在仓库根目录运行 `node 源码/build-offline.mjs` 生成静态资源清单和版本摘要。开发与测试建议使用 Node.js 24。启动上文的 HTTP 服务后，在安装 Playwright 与 Microsoft Edge 的环境中运行 `node 源码/test-offline.cjs`。也可以将已部署的工作台网址（以 / 结尾）作为参数。脚本以合成数据验证缓存清单、断网重开、EPS 导出、投稿宽度、16 位往返、ZIP、线程回收及网络请求范围。
 
 ## 第三方组件与对应源码
+
 
 下列文件按原 npm 包分发。可使用所列版本的 `npm pack` 取回上游包。各项目的源代码及构建脚本可从以下链接免费下载。
 
@@ -34,5 +47,9 @@
 | vendor/mupdf/ 下的 JS 和 WASM | [mupdf 1.28.6](https://www.npmjs.com/package/mupdf/v/1.28.6) · [AGPLv3+](vendor/mupdf/LICENSE) · [对应源码及子模块](https://github.com/ArtifexSoftware/mupdf/tree/1.28.6) · [构建说明](https://github.com/ArtifexSoftware/mupdf/blob/1.28.6/platform/wasm/BUILDING.md) |
 | vendor/fflate/browser.js | [fflate 0.8.2 源码](https://github.com/101arrowz/fflate/tree/v0.8.2) · [MIT](vendor/fflate/LICENSE) |
 | vendor/gifenc/gifenc.esm.js | [gifenc 1.0.3，包内含 src](https://registry.npmjs.org/gifenc/-/gifenc-1.0.3.tgz) · [MIT](vendor/gifenc/LICENSE.md) |
+| vendor/jspdf | [jsPDF 4.2.1](https://www.npmjs.com/package/jspdf/v/4.2.1) · [MIT](vendor/jspdf/LICENSE) |
+| vendor/svg2pdf | [svg2pdf.js 2.9.0](https://www.npmjs.com/package/svg2pdf.js/v/2.9.0) · [MIT](vendor/svg2pdf/LICENSE) |
+| vendor/rtf | [rtf.js 3.0.9](https://www.npmjs.com/package/rtf.js/v/3.0.9) 的 EMFJS、WMFJS · [MIT](vendor/rtf/LICENSE) |
+| vendor/webp | [@jsquash/webp 1.5.0](https://www.npmjs.com/package/@jsquash/webp/v/1.5.0) 编码器与 meta.js · [Apache 2.0](vendor/webp/LICENSE) · [libwebp](vendor/webp/COPYING.txt) · [专利声明](vendor/webp/PATENTS.txt) |
 
 重建渲染引擎时请使用上述版本、递归获取其子模块，按各自构建说明编译并将产物放入对应 vendor 子目录。网页自有脚本直接以可读源码运行。

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // PNG pHYs and JPEG JFIF preserve print density independently of Canvas's 96 DPI default.
-function density(bytes, dpi, png) {
+export function density(bytes, dpi, png) {
   if (!png) {
     let out = bytes
     if (bytes[2]!==255 || bytes[3]!==224 || String.fromCharCode(...bytes.slice(6,10))!=='JFIF') {
@@ -64,10 +64,21 @@ function rgb(data,w,h,dpi,tiff) {
   }
   return bytes
 }
-export async function encode(canvas,fmt,dpi) {
+export async function encode(canvas,fmt,dpi,{quality=95,lossless=true}={}) {
+  if(fmt==='webp'&&lossless){
+    const {default:load}=await import('./vendor/webp/webp_enc.js')
+    const {defaultOptions}=await import('./vendor/webp/meta.js')
+    const encoder=await load()
+    const {width,height}=canvas
+    const data=canvas.getContext('2d').getImageData(0,0,width,height).data
+    const out=encoder.encode(data,width,height,{...defaultOptions,lossless:1,quality:80,exact:1})
+    if(!out)throw Error('WebP 编码失败')
+    return out.slice()
+  }
   const {width:w,height:h}=canvas
-  if(['bmp','tif','tiff','gif'].includes(fmt)) {
+  if(['bmp','tif','tiff','gif','emf','wmf'].includes(fmt)) {
     const data=canvas.getContext('2d').getImageData(0,0,w,h).data
+    if(['emf','wmf'].includes(fmt))return metafile(rgb(data,w,h,dpi,false).subarray(14),w,h,dpi,fmt==='emf')
     if(fmt!=='gif') return rgb(data,w,h,dpi,fmt!=='bmp')
     const {GIFEncoder,quantize,applyPalette}=await import('./vendor/gifenc/gifenc.esm.js')
     const gif=GIFEncoder(), palette=quantize(data,256)
@@ -76,8 +87,31 @@ export async function encode(canvas,fmt,dpi) {
     return gif.bytes()
   }
   const type='image/'+(fmt==='jpg'?'jpeg':fmt)
-  const blob=await canvas.convertToBlob({type,quality:.96})
+  const blob=await canvas.convertToBlob({type,quality:quality/100})
   if(blob.type!==type) throw Error('浏览器不支持该输出格式')
   const bytes=new Uint8Array(await blob.arrayBuffer())
   return fmt==='webp'?bytes:density(bytes,dpi,fmt==='png')
+}
+function metafile(dib,w,h,dpi,emf){
+  const out=new Uint8Array(dib.length+(emf?188:84)),v=new DataView(out.buffer)
+  function words(offset,...args){args.forEach((n,i)=>v.setUint16(offset+i*2,n,true))}
+  function longs(offset,...args){args.forEach((n,i)=>v.setUint32(offset+i*4,n,true))}
+  if(emf){
+    longs(0,1,88,0,0,w,h,0,0,Math.round(w*2540/dpi),Math.round(h*2540/dpi),
+      0x464d4520,65536,out.length,3,1,0,0,0,dpi*10,dpi*10,254,254)
+    longs(88,81,80+dib.length,0,0,w,h,0,0,0,0,w,h,80,40,120,dib.length-40,0,0xcc0020,w,h)
+    out.set(dib,168)
+    longs(168+dib.length,14,20,0,0,20)
+  }else{
+    longs(0,0x9ac6cdd7);words(6,0,0,w,h,dpi)
+    let sum=0
+    for(let i=0;i<20;i+=2)sum^=v.getUint16(i,true)
+    words(20,sum,1,9,0x300);longs(28,(out.length-22)/2)
+    words(32,1);longs(34,(28+dib.length)/2)
+    words(40,5,0,0x20c,h,w)
+    longs(50,(28+dib.length)/2);words(54,0xf43);longs(56,0xcc0020)
+    words(60,0,h,w,0,0,h,w,0,0)
+    out.set(dib,78);words(78+dib.length,3,0,0)
+  }
+  return out
 }

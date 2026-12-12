@@ -2,7 +2,7 @@
 
 **[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.5.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.5.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.5.0.zip)
 
-[网页版](docs/app/) 在浏览器本地预览、检查和批量转换图片，文件不会上传。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
+[网页版](docs/app/) 支持 PWA 离线运行、科研图片投稿检查、多图拼版、PDF 拆分、矢量转换和批量处理，文件不会上传。首次访问请等待离线资源就绪。[网页说明与限制](docs/app/README.md) · [离线回归测试](源码/test-offline.cjs)。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
 
 ## Windows 版
 

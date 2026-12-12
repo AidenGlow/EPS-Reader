@@ -99,3 +99,80 @@ dialog p{margin:14px 0}
  #start{padding:20px 0}
  .intro{display:block}h1{font-size:22px}
 }
+#bar,#tabs,#tabs>div{display:flex;align-items:center;gap:5px}
+#bar{padding:8px 16px 0}
+#bar button,#install,#prefs,#lang{font-size:13px;padding:5px 9px}
+#tabs{flex:1;overflow:auto;scrollbar-width:thin}
+#tabs>div{gap:0}
+#tabs button:first-child{max-width:170px;display:block;text-overflow:ellipsis;overflow:hidden;border-radius:6px 0 0 6px}
+#tabs button:last-child{border-radius:0 6px 6px 0;border-left:0}
+#tabs .active,#lens.active,#install{background:var(--tint);color:var(--accent)}
+#install{max-width:170px;overflow:hidden}
+#work{height:calc(100dvh - 146px);padding-top:8px}
+.library #report{min-height:120px;overflow:auto;flex:1 0 45%;padding:10px}
+#report{position:relative}
+#report h2{cursor:move;touch-action:none}
+#report.floating{position:fixed;z-index:4;right:20px;top:108px;width:min(340px,90vw);max-height:70dvh;overflow:auto;resize:both;box-shadow:0 4px 20px #15294422}
+#report summary{margin-top:10px}
+#report button,.widths button{font-size:13px;padding:5px}
+#dock{width:auto;font-size:13px;padding:4px}
+#grip{position:absolute;cursor:ew-resize;left:0;top:0;height:100%;width:7px}
+.library #grip{left:auto;right:0}
+.floating #grip{display:none}
+#glass{position:absolute;width:216px;height:216px;pointer-events:none;border:3px solid var(--accent);border-radius:50%;z-index:1}
+#work.fold .library{display:none}
+.tools button,.tools select,.tools input{font-size:13px}
+.tools select{max-width:130px}
+#annotation{width:140px}
+#pair{border-top:1px solid var(--line);padding-block:5px;font-size:13px}
+#blend{width:100px}
+input{accent-color:var(--accent);font:inherit;color:inherit}
+input:not([type=checkbox],[type=range]){background:var(--card);border:1px solid var(--line);border-radius:5px;padding:5px 8px;max-width:100%}
+input[type=number]{width:90px}
+input[type=color]{width:32px;height:30px;padding:3px;cursor:pointer}
+#layout,#preflight,#preferences label,dialog button,dialog label,summary{margin-block:9px}
+summary{cursor:pointer;font-weight:600;color:var(--accent)}
+dialog{max-height:90dvh;overflow:auto}
+dialog button{font-size:14px}
+dialog label,.settings label,.library label{font-size:13px}
+label:has(input[type=checkbox]){justify-content:flex-start;gap:6px}
+#history,#progress,#findings{padding-left:19px;max-height:180px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
+#layout,.settings details,#preferences details{border-top:1px solid var(--line);margin-top:10px}
+#findings{background:var(--bg);padding:9px 8px 9px 22px;border-radius:6px}
+#report dl{display:grid;word-break:break-word}
+#report dt{max-width:110px}
+#work .settings .widths button{margin:0}
+#work .settings button{white-space:normal}
+#work #topSave{width:auto;margin:0;padding:4px 15px}
+#report.floating{min-width:240px}
+.settings #report:not(.floating){max-height:46dvh;overflow:auto;flex:none}
+@media(max-width:720px){.settings #report:not(.floating){max-height:none}}
+#work .settings{scrollbar-gutter:stable}
+#tabs button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+#hint{font-size:12px}
+@media(min-width:1001px){
+ #work{grid-template-columns:var(--left,clamp(188px,16vw,264px)) minmax(0,1fr) var(--right,clamp(275px,22vw,348px))}
+ #work.fold{grid-template-columns:minmax(0,1fr) var(--right,clamp(275px,22vw,348px))}
+}
+@media(max-width:1000px){
+ #grip{display:none}
+ #bar{flex-wrap:wrap}
+ #tabs{min-width:140px}
+ .library #report:not(.floating){max-height:120px}
+ #work.fold{grid-template-rows:minmax(0,1fr)}
+ header{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:720px){
+ .desktop,#privacy,.tag{display:none}
+ #tabs{order:-1;flex-basis:100%}
+ #bar{padding-inline:8px;gap:4px}
+ #bar button{font-size:12px;padding:4px 6px}
+ #work{height:auto}
+ #work .viewer{height:78dvh;min-height:540px}
+ .library #report{flex-basis:100%}
+ #work .settings{scrollbar-gutter:auto}
+ #install{max-width:112px}
+ .brand{font-size:16px}
+ header{padding-inline:8px}
+ #drop .row{flex-wrap:wrap}
+}

@@ -3,26 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>科研图阅网页版 · 在线打开 EPS、PDF、SVG 与科研图片转换</title>
 <meta name="description" content="在浏览器本地查看 EPS、PDF、SVG、TIFF 等科研图片，检查尺寸、框选局部、比较差异并批量转换。图片无需上传。">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#115fdb">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="canonical" href="https://aidenglow.github.io/EPS-Reader/app/">
-<link rel="icon" href="../assets/icon.png">
+<link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
 <header>
-  <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="31" height="31">科研图阅</a><span class="tag">网页版</span>
+  <a class="brand" href="../"><img src="./icon-192.png" alt="" width="31" height="31">科研图阅</a><span class="tag">网页版</span>
   <div class="grow"></div>
+  <button id="install" class="plain">准备离线资源…</button>
+  <button id="prefs">设置</button>
+  <button id="lang" class="plain">EN</button>
   <button id="privacy" class="plain">
     <svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></svg>本地处理</button>
   <button class="plain" id="theme" aria-label="切换浅色或深色" title="切换浅色或深色"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg></button>
   <a class="desktop" href="../">Windows 版 ↗</a>
 </header>
-<input type="file" id="files" multiple hidden accept=".eps,.epsi,.epsf,.pdf,.svg,.tif,.tiff,.png,.jpeg,.jpg,.webp,.gif,.bmp">
-<input type="file" id="folder" multiple hidden webkitdirectory>
+<input type="file" id="files" multiple hidden accept=".eps,.epsi,.epsf,.pdf,.svg,.tif,.tiff,.png,.jpeg,.jpg,.webp,.gif,.bmp,.emf,.wmf">
+<input type="file" hidden id="reopen"><input type="file" id="folder" multiple hidden webkitdirectory>
 <main id="start">
   <div class="intro"><h1>科研图片工作台</h1><p>预览、对比与批量转换</p></div>
   <section id="drop">
@@ -44,6 +50,12 @@
   <section class="formats"><strong>支持打开</strong><div id="formats"></div></section>
   <noscript>请在支持 JavaScript 和 WebAssembly 的现代浏览器中打开。</noscript>
 </main>
+<nav id="bar" hidden>
+  <button id="gallery">缩略图</button><button id="back">‹</button><button id="forward">›</button>
+  <div id="tabs"></div>
+  <button id="refresh">刷新</button><button id="lens">放大镜</button>
+  <button id="more">拼版与拆分</button><button id="toggleReport">体检</button>
+</nav>
 <main id="work" hidden>
   <aside class="panel library">
     <div class="row"><h2>文件 <span id="count"></span></h2><button id="clear" class="plain">清空</button></div>
@@ -54,44 +66,95 @@
     <div class="tools">
       <button id="minus" aria-label="缩小">−</button><output id="scale">100%</output><button id="plus" aria-label="放大">＋</button>
       <button id="fit">适应</button>
-      <select id="mode" aria-label="画布工具"><option value="pan">移动</option><option value="crop">框选导出</option><option value="measure">测距</option><option value="box">矩形标注</option><option value="arrow">箭头标注</option></select>
-      <button id="undo" disabled>撤销</button>
+      <select id="mode" aria-label="画布工具"><option value="pan">移动</option><option value="crop">框选导出</option><option value="measure">测距</option><option value="box">矩形标注</option><option value="arrow">箭头标注</option><option value="text">文字标注</option></select>
+      <input id="ink" type="color" value="#e6234b" aria-label="标注颜色"><input id="annotation" hidden placeholder="输入文字后点图" maxlength="120"><button id="undo" disabled>撤销</button>
       <select id="compare" aria-label="差异对比"></select>
+    </div>
+    <div class="tools" id="pair" hidden>
+      <label><input type="checkbox" id="diff" checked>高亮</label>
+      <input id="blend" type="range" value="50" aria-label="叠加比例">
+      <label><input id="equal" type="checkbox" checked>等宽</label>
+      <button id="before">上一处</button><output id="where"></output><button id="after">下一处</button>
     </div>
     <div id="view">
       <div id="paper" hidden><canvas id="image"></canvas><canvas id="marks"></canvas></div>
-      <div id="hint"></div>
+      <canvas hidden id="glass" width="216" height="216"></canvas><div id="hint"></div>
     </div>
     <div class="tools bottom">
       <button id="prev" aria-label="上一页">‹</button><span id="page">1 / 1</span><button id="next" aria-label="下一页">›</button>
+      <button id="turn" title="顺时针旋转">↻</button><button id="flip" title="水平翻转">↔</button><button id="vertical" title="垂直翻转">↕</button>
+      <select id="vision" aria-label="色觉模拟"><option value="original">原色</option><option value="gray">灰度</option><option value="protan">红色盲</option><option value="deutan">绿色盲</option><option value="tritan">蓝色盲</option></select>
       <div class="grow"></div><label>预览 <select id="resolution" aria-label="预览 DPI"></select></label>
     </div>
   </section>
   <aside class="settings">
-    <section class="panel">
-      <h2>图片体检</h2><h3 id="name"></h3><dl id="info"></dl>
+    <section class="panel" id="report"><div id="grip"></div>
+      <div class="row"><h2>图片体检</h2><select id="dock"><option value="right">靠右</option><option value="left">靠左</option><option value="float">浮动</option></select></div><h3 id="name"></h3><dl id="info"></dl>
+      <details id="preflight"><summary>投稿检查</summary><ul id="findings"></ul>
+        <label>最低 DPI<input type="number" id="minDpi" min="1" max="2400" value="300"></label>
+        <label>最小字号 pt<input type="number" id="minPt" min="0" max="200" value="7"></label>
+        <label>最细线宽 pt<input type="number" id="minLine" step=".05" min="0" value="0.3"></label>
+        <p>自定义参考值，非期刊官方标准。缺失信息须人工核对。</p>
+      </details><button id="copyReport">复制报告</button>
     </section>
     <section class="panel">
-      <h2>转换与导出</h2>
+      <div class="row"><h2>转换与导出</h2><button id="topSave" class="blue">导出</button></div>
       <label>输出格式<select id="format"></select></label>
       <label>导出 DPI<select id="dpi"></select></label>
+      <label>目标宽度 mm<input id="width" type="number" min="0.1" max="2000" step="any" placeholder="原始尺寸"></label>
+      <div class="row widths"><button data-mm="">原图</button><button data-mm="85">85 mm</button><button data-mm="180">180 mm</button></div>
+      <details id="layout"><summary>裁切、留白与压缩</summary>
+        <label><input id="trim" type="checkbox">自动裁白边</label>
+        <label>四周留白 mm<input type="number" id="pad" min="0" max="500" step="0.1" value="0"></label>
+        <label><input id="alpha" type="checkbox" checked>保留透明背景</label>
+        <label>JPEG / WebP 质量<input type="number" id="quality" min="1" max="100" value="95"></label>
+        <label><input id="precision" type="checkbox" checked>PNG / TIFF 原色保留</label>
+        <label><input id="lossless" type="checkbox" checked>无损 WebP</label>
+      </details>
       <p id="estimate"></p><p id="details"></p>
       <button id="save" class="blue">导出当前图片</button>
       <button id="copy">复制为 PNG</button>
+      <button id="submit">一键投稿 TIFF</button>
       <button id="batch">批量导出 ZIP</button>
       <p id="batchHint">批量处理每个文件的首页或首帧，不含选区、标注和差异。</p>
+      <details><summary>批量设置与进度</summary>
+        <label><input id="foldersTree" type="checkbox" checked>保留目录结构</label>
+        <button id="outdir">选择输出目录</button><button id="retry" disabled>仅重试失败项</button><ol id="progress"></ol>
+      </details>
     </section>
   </aside>
 </main>
 <div class="notice" hidden role="status" id="notice"><span id="status"></span><button id="stop">取消</button></div>
 <footer><span>科研图阅 · 浏览器本地运行</span><a href="https://github.com/AidenGlow/EPS-Reader/tree/main/docs/app" target="_blank" rel="noopener">网页源码 ↗</a><a href="./LICENSE">AGPLv3</a><button class="plain" id="about">使用说明</button></footer>
+<dialog id="preferences">
+  <form method="dialog" class="row"><h2>工作台设置</h2><button>完成</button></form>
+  <label>外观<select id="themeMode"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+  <label><input id="watch" type="checkbox" checked>监视外部保存并自动刷新</label>
+  <button id="linked">打开并关联本机文件</button>
+  <p>自动刷新仅适用于授权关联的文件，普通打开可用刷新重新选择。</p>
+  <label><input id="recursive" checked type="checkbox">读入子目录</label>
+  <label>内存策略<select id="memory"><option value="auto">自动</option><option value="low">节省内存</option></select></label>
+  <p id="memoryInfo"></p><p id="offline"></p>
+  <button id="updates">检查网页更新</button>
+  <details><summary>处理记录 · 仅保存参数</summary><ol id="history"></ol><button id="forget">清除记录</button></details>
+</dialog>
+<dialog id="compose">
+  <form method="dialog" class="row"><h2>拼版与拆分</h2><button>关闭</button></form>
+  <p>按文件列表顺序拼版，取每个文件的首页，自动添加 (a)、(b)… 标签。</p>
+  <label>每行图片数<input type="number" min="1" max="6" value="2" id="cols"></label>
+  <label>整图宽度 mm<input type="number" min="1" max="500" id="sheetWidth" value="180"></label>
+  <button id="sheet">拼版并导出 PNG</button>
+  <button id="split">按页拆分 PDF 并导出 ZIP</button>
+  <p>拆分使用当前输出格式和 DPI，不包含标注。</p>
+</dialog>
 <dialog id="help">
   <div class="row"><h2>使用说明与隐私</h2><button id="close">关闭</button></div>
-  <p>GitHub Pages 提供网页、示例和渲染程序。第一次打开 EPS 或 PDF 需要下载相应的引擎。只建议打开可信文件。</p>
+  <p>GitHub Pages 提供网页、示例和渲染程序。离线资源就绪后可断网重开。只建议打开可信文件。</p>
   <p>图片和文件名不会上传。转换在本机浏览器内完成，网页不持久保存图片。清空或离开页面会终止任务并释放引用。你主动保存的下载和剪贴板内容由系统管理。</p>
-  <p>滚轮缩放，拖动平移，双击适应窗口。选择框选、测距或标注后拖动画布。再打开一张图可对比，按整页对齐并用红色高亮差异。切换文件或页码会重置编辑。</p>
-  <p>PDF 可以翻页，TIFF 和动图取首帧。网页输出按 8 位 RGB 处理，JPEG、WebP 有损，GIF 限 256 色。字体替代、透明度和色彩可能影响结果。EMF、WMF 和超大图片请用 Windows 版。</p>
-  <p>最多 40 个文件，每个 50 MiB。栅格导出上限 2400 万像素，ZIP 内容合计上限 100 MiB。预览上限 500 万像素，实际 DPI 见体检栏。PDF、EPS 的矢量裁切可能保留框外对象，请勿用于遮盖敏感内容。</p>
+  <p>滚轮缩放，拖动平移，双击适应窗口。选择框选、测距或标注后拖动画布。再打开一张图可对比，可用滑块叠加或高亮差异。编辑仅在当前会话保留。</p>
+  <p>PDF 可以翻页，TIFF 和动图取首帧。画布编辑输出为 8 位，JPEG 有损，GIF 限 256 色。字体替代、透明度和色彩可能影响结果。复杂图元和超大图片请用 Windows 版。</p>
+  <p>最多 40 个文件，每个 50 MiB。栅格导出上限 2400 万像素，ZIP 内容合计上限 100 MiB。预览根据设备限制像素，实际 DPI 见体检栏。PDF、EPS 的矢量裁切可能保留框外对象，请勿用于遮盖敏感内容。</p>
+  <p>Ctrl + O 打开，Ctrl + S 保存，Ctrl + C 复制，Ctrl + Z 撤销，Ctrl + 0 适应。Shift 临时放大。方向键微调选区，按住 Shift 每次移动 10 像素。Page Up / Down 翻图。</p>
   <p>本网页工具按 AGPLv3 发布，不附带担保。<a href="https://github.com/AidenGlow/EPS-Reader/tree/main/docs/app" target="_blank" rel="noopener">完整源码、依赖及许可 ↗</a></p>
 </dialog>
 </body>
