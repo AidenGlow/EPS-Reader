@@ -182,7 +182,33 @@ async function job(opts,signal,prefix='') {
     worker.terminate();clearTimeout(timer);signal.removeEventListener('abort',abort)
   }
 }
-function list() {
+function closeEntry(i){
+  if(entries.length===1)return reset()
+  const active=item(),reference=entries[Number(compare.value)],busy=!!task
+  cancel()
+  const [removed]=entries.splice(i,1)
+  release();failed=[]
+  if(removed===active){
+    const next=Math.min(i,entries.length-1)
+    return select(next,entries[next].page||0)
+  }
+  current=entries.indexOf(active)
+  list(false)
+  if(reference)compare.value=String(entries.indexOf(reference))
+  if(reference===removed)where=-1
+  controls()
+  if(busy||reference===removed)preview('',true)
+  else thumbnails()
+}
+function closeButton(i,file){
+  const button=document.createElement('button')
+  button.type='button';button.className='file-close'
+  button.textContent='×';button.title='关闭'
+  button.setAttribute('aria-label','关闭 '+file.name)
+  button.onclick=()=>closeEntry(i)
+  return button
+}
+function list(reveal=true) {
   $('bar').hidden=!entries.length
   $('tabs').replaceChildren()
   $('count').textContent=entries.length
@@ -193,25 +219,22 @@ function list() {
     const button=document.createElement('button'), text=document.createElement('span')
     button.title=text.textContent=file.name
     button.onclick=()=>select(i,entries[i].page||0)
-    button.classList.toggle('active',i===current)
+    const row=document.createElement('div')
+    row.className='file-row';row.classList.toggle('active',i===current)
+    button.className='file-open';button.setAttribute('aria-current',String(i===current))
     const icon=document.createElement(thumb?'img':'b')
     if(thumb){icon.src=thumb;icon.alt=''}
     else icon.textContent=ext(file).toUpperCase()
     button.append(icon,text)
-    $('list').append(button)
-    const tab=document.createElement('div'),pick=document.createElement('button'),close=document.createElement('button')
+    row.append(button,closeButton(i,file))
+    $('list').append(row)
+    const tab=document.createElement('div'),pick=document.createElement('button')
     pick.textContent=pick.title=file.name;pick.classList.toggle('active',current===i)
     pick.onclick=()=>select(i,entries[i].page||0)
-    close.textContent='×';close.setAttribute('aria-label','关闭 '+file.name)
-    close.onclick=()=>{
-      if(entries.length===1)return reset()
-      cancel();entries.splice(i,1);release();failed=[]
-      const next=Math.min(entries.length-1,current-(i<current?1:0))
-      select(next,entries[next].page||0)
-    }
-    tab.append(pick,close);$('tabs').append(tab)
+    tab.append(pick,closeButton(i,file));$('tabs').append(tab)
     if(i!==current)compare.add(new Option('对比 · '+file.name,i))
   })
+  if(!reveal)return
   $('tabs').children[current]?.scrollIntoView({block:'nearest',inline:'nearest'})
   $('list').children[current]?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
@@ -344,7 +367,7 @@ function setThumb(entry,b){
   t.getContext('2d').drawImage(b,(96-w)/2,(72-h)/2,w,h)
   entry.thumb=t.toDataURL()
   const img=new Image();img.src=entry.thumb;img.alt=''
-  $('list').children[entries.indexOf(entry)]?.firstChild.replaceWith(img)
+  $('list').children[entries.indexOf(entry)]?.querySelector('.file-open > :first-child')?.replaceWith(img)
 }
 async function thumbnails(){
   background?.abort()

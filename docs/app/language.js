@@ -198,6 +198,9 @@ export function language(){
         if(!a)continue
         if(!english&&original.has(a))a.value=original.get(a)
         if(english&&Object.hasOwn(labels,a.value)){original.set(a,a.value);a.value=labels[a.value]}
+        else if(english&&attr==='aria-label'&&a.value.startsWith('关闭 ')){
+          original.set(a,a.value);a.value=labels['关闭']+a.value.slice(2)
+        }
       }
       for(const child of node.childNodes)render(child)
     }

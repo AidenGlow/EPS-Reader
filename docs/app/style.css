@@ -48,8 +48,12 @@ footer{justify-content:center;flex-wrap:wrap;padding:8px;gap:4px 20px;font-size:
 .row,label{justify-content:space-between}
 .library .row:nth-child(2) button{flex:1;padding:5px}
 #list,.settings{overflow:auto;scrollbar-width:thin}
-#list button{width:100%;justify-content:flex-start;padding:9px 6px;border-color:transparent}
-#list button.active{background:var(--tint);border-color:var(--accent)}
+#list .file-row{display:flex;align-items:center;min-width:0;border:1px solid transparent;border-radius:6px;padding-right:5px}
+#list .file-row:hover{background:var(--bg)}
+#list .file-row.active{background:var(--tint);border-color:var(--accent)}
+#list .file-open{min-width:0;flex:1;justify-content:flex-start;padding:9px 6px;background:transparent;border:0}
+#list .file-close{flex:none;width:28px;height:28px;padding:0;border-color:transparent;color:var(--soft);font-size:19px;line-height:1;background:transparent}
+#list .file-close:hover,#list .file-close:focus-visible{color:var(--accent);background:var(--card);border-color:var(--line)}
 #list span{overflow:hidden;text-overflow:ellipsis}
 #list b,#list img{width:46px;height:38px;object-fit:contain;flex:none;font-size:12px;background:var(--bg);color:var(--accent);line-height:38px;border-radius:4px}
 .viewer{padding:0;gap:0;overflow:hidden}
@@ -82,7 +86,9 @@ dialog p{margin:14px 0}
  #work{grid-template-columns:minmax(0,1fr) 255px;grid-template-rows:auto minmax(0,1fr);min-height:660px}
  .library{grid-column:1/-1;flex-direction:row;align-items:center}
  #list{display:flex;gap:6px}
- #list button{width:auto;max-width:168px;padding:4px}
+ #list .file-row{flex:0 0 180px}
+ #list .file-open{padding:4px;gap:6px}
+ #list .file-close{width:32px;height:32px}
  #list img,#list b{height:28px;width:38px;line-height:28px}
  .library .row{flex:none}
 }
