@@ -63,7 +63,11 @@ python -m pip install PyMuPDF==1.27.2.2 PyInstaller==6.17.0
 
 ## 随附组件
 
+Windows 程序的源码与构建脚本按版本保存在 [Git 标签](https://github.com/AidenGlow/EPS-Reader/tags)中。请按所用版本下载源码 ZIP，查看其中的 `源码/构建.ps1` 与 `源码/构建文档组件.ps1`。下面列出 Windows 版的组件版本和取源入口。[网页工具的依赖和构建说明](docs/app/README.md#第三方组件与对应源码)单独列出。
+
 - Ghostscript 10.08.0 提供 EPS 渲染与转换。[AGPL v3 许可证](Ghostscript/AGPL-3.0.txt) · [对应版本源码](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.xz)
-- [PyMuPDF 1.27.2.2](https://pypi.org/project/PyMuPDF/1.27.2.2/) 与 MuPDF 处理 PDF、静态 SVG 和文档检查。[AGPL v3 许可证](Ghostscript/AGPL-3.0.txt) · [PyMuPDF 源码](https://github.com/pymupdf/PyMuPDF) · [MuPDF 源码](https://github.com/ArtifexSoftware/mupdf)
+- [PyMuPDF 1.27.2.2](https://pypi.org/project/PyMuPDF/1.27.2.2/) 与 MuPDF 1.27.2 处理 PDF、静态 SVG 和文档检查。[AGPL v3 许可证](Ghostscript/AGPL-3.0.txt) · [PyMuPDF 1.27.2.2 源码](https://files.pythonhosted.org/packages/f1/32/f6b645c51d79a188a4844140c5dabca7b487ad56c4be69c4bc782d0d11a9/pymupdf-1.27.2.2.tar.gz) · [MuPDF 1.27.2 源码](https://mupdf.com/downloads/archive/mupdf-1.27.2-source.tar.gz)
 - 文档组件由 [PyInstaller](https://pyinstaller.org/) 打包，包含 [Python 运行时](https://www.python.org/downloads/)。Python 许可文本随组件打包。
-- libwebp 1.6.1 提供静态 WebP 编解码。[许可证](WebP/COPYING.txt) · [专利声明](WebP/PATENTS.txt) · [对应版本源码](https://github.com/webmproject/libwebp/tree/v1.6.1)
+- libwebp 1.6.0 提供静态 WebP 编解码。[许可证](WebP/COPYING.txt) · [专利声明](WebP/PATENTS.txt) · [对应版本源码](https://github.com/webmproject/libwebp/tree/v1.6.0)
+
+**版本勘误**　v1.4.0 至 v1.6.1 的原说明将 libwebp 写成了 1.6.1。核对五个 Windows 发行包后，确认其中的 `cwebp.exe` 和 `dwebp.exe` 均与 [Google 发布的 Windows x64 版 1.6.0](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0-windows-x64.zip) 对应文件的 SHA-256 一致。
