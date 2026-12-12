@@ -122,7 +122,7 @@ function tiff(data,metaOnly){
     return {w,h,n,d,photo,icc,pixels}
   })()
 }
-async function asTiff({pixels,w,h,n,d,icc,photo},dpi){
+export async function asTiff({pixels,w,h,n,d,icc,photo},dpi){
   const z=await deflate(pixels)
   const tags=[[256,4,w],[257,4,h],[258,3,n===1?d:n===2?d+d*65536:256,n],[259,3,8],[262,3,photo],[273,4,320],[277,3,n],[278,4,h],[279,4,z.length],[282,5,272],[283,5,280],[284,3,1],[296,3,2]]
   if((n===2||n===4)&&photo!==5)tags.push([338,3,2])

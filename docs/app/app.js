@@ -524,7 +524,7 @@ function options(){
   const fmt=$('format').value,dpi=number('dpi'),opts=optionsForExport()
   preflight()
   const docOut=['pdf','svg','eps','epsf','epsi'].includes(fmt)
-  const vector=docOut&&meta.vector&&!ref()&&!shapes().length&&!state.angle&&!state.fx&&!state.fy&&$('vision').value==='original'
+  const vector=docOut&&meta.vector&&!['emf','wmf'].includes(ext(file()))&&!ref()&&!shapes().length&&!state.angle&&!state.fx&&!state.fy&&$('vision').value==='original'
   let region=area()
   if(opts.trim&&region===full&&meta.bounds)region=meta.bounds
   try{

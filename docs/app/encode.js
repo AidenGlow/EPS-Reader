@@ -79,7 +79,15 @@ export async function encode(canvas,fmt,dpi,{quality=95,lossless=true}={}) {
   if(['bmp','tif','tiff','gif','emf','wmf'].includes(fmt)) {
     const data=canvas.getContext('2d').getImageData(0,0,w,h).data
     if(['emf','wmf'].includes(fmt))return metafile(rgb(data,w,h,dpi,false).subarray(14),w,h,dpi,fmt==='emf')
-    if(fmt!=='gif') return rgb(data,w,h,dpi,fmt!=='bmp')
+    if(fmt==='tif'||fmt==='tiff'){
+      // Canvas supplies straight RGBA. Dropping alpha makes transparent paper black.
+      for(let p=3;p<data.length;p+=4)if(data[p]!==255){
+        const {asTiff}=await import('./precision.js')
+        return asTiff({pixels:data,w,h,n:4,d:8,photo:2},dpi)
+      }
+      return rgb(data,w,h,dpi,true)
+    }
+    if(fmt==='bmp')return rgb(data,w,h,dpi,false)
     const {GIFEncoder,quantize,applyPalette}=await import('./vendor/gifenc/gifenc.esm.js')
     const gif=GIFEncoder(), palette=quantize(data,256)
     gif.writeFrame(applyPalette(data,palette),w,h,{palette})

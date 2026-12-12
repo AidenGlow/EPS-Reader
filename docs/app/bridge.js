@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {ext} from './graphics.js'
+import {canReplay,frame} from './emf.js'
 const loaded=new Map()
 function script(src) {
   if(!loaded.has(src))loaded.set(src,new Promise((ok,no)=>{
@@ -49,6 +50,7 @@ export async function svgPDF(file){
 }
 export async function metafile(file){
   const raw=await file.arrayBuffer(),v=new DataView(raw),emf=ext(file)==='emf'
+  if(emf&&canReplay(v))return file
   const place=!emf&&v.getUint32(0,true)===0x9ac6cdd7
   const range=(p,q)=>Math.abs(emf?v.getInt32(p,true)-v.getInt32(q,true):v.getInt16(p,true)-v.getInt16(q,true))
   const w=emf?range(16,8):place?range(10,6):1024
@@ -67,6 +69,12 @@ export async function metafile(file){
   const lib=window[name]
   lib.loggingEnabled(false)
   const svg=new lib.Renderer(raw).render({width:w+'px',height:h+'px',wExt:w,hExt:h,xExt:w,yExt:h,mapMode:8})
+  const box=emf&&frame(v)
+  if(box){
+    svg.setAttribute('width',box.mmW+'mm')
+    svg.setAttribute('height',box.mmH+'mm')
+    svg.setAttribute('viewBox',[box.x,box.y,box.width,box.height].join(' '))
+  }
   if(!svg.querySelector('image,path,text,rect,circle,ellipse,line,polyline,polygon'))throw Error('暂不支持该图元记录，请使用桌面版')
   return new File([new XMLSerializer().serializeToString(svg)],'input.svg',{type:'image/svg+xml'})
 }

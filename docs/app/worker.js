@@ -3,6 +3,7 @@ import {drawing,coverage,bounds,difference} from './inspect.js'
 import {direct,details} from './precision.js'
 import {ext,dimensions,previewScale,marks,full,layout,transform,simulate} from './graphics.js'
 import {encode} from './encode.js'
+import {openEmf} from './emf.js'
 
 const notice = text => postMessage({text})
 const mupdf = async () => (await import('./vendor/mupdf/mupdf.js')).default
@@ -46,6 +47,7 @@ function inspect(page,meta) {
 }
 async function open(file,index,preview,svg) {
   const type=ext(file)
+  if(type==='emf')return openEmf(await file.arrayBuffer())
   if(['eps','pdf','tif','tiff'].includes(type)) {
     let data=new Uint8Array(await file.arrayBuffer())
     if(type==='eps'){
@@ -78,7 +80,9 @@ async function open(file,index,preview,svg) {
 function render(source,w,h,area,m,alpha,consume=true) {
   const canvas=new OffscreenCanvas(w,h), ctx=canvas.getContext('2d',{willReadFrequently:true})
   if(!alpha){ctx.fillStyle='white';ctx.fillRect(0,0,w,h)}
-  if(source.bitmap) {
+  if(source.drawEmf){
+    source.drawEmf(ctx,w,h,area)
+  } else if(source.bitmap) {
     const {width,height}=source.bitmap
     ctx.drawImage(source.bitmap,area[0]*width,area[1]*height,area[2]*width,area[3]*height,0,0,w,h)
     if(consume)source.bitmap.close()
@@ -103,9 +107,10 @@ function render(source,w,h,area,m,alpha,consume=true) {
 async function documentOutput(source,canvas,w,h,area,fmt,dpi,opts={}) {
   const m=await mupdf()
   const pad=(opts.pad||0)*72/25.4
-  const width=canvas?w*72/dpi:opts.width?opts.width*72/25.4:source.meta.w*area[2]+2*pad
+  const pixelSize=canvas&&!source.meta.vector
+  const width=pixelSize?w*72/dpi:opts.width?opts.width*72/25.4:source.meta.w*area[2]+2*pad
   if(width<=2*pad)throw Error('留白超过目标尺寸')
-  const height=canvas?h*72/dpi:(width-2*pad)*source.meta.h*area[3]/(source.meta.w*area[2])+2*pad
+  const height=pixelSize?h*72/dpi:(width-2*pad)*source.meta.h*area[3]/(source.meta.w*area[2])+2*pad
   const buf=new m.Buffer()
   const writer=new m.DocumentWriter(buf,fmt==='svg'?'svg':'pdf','')
   const dev=writer.beginPage([0,0,width,height])
@@ -191,7 +196,7 @@ async function run({file,index=0,svg,ref,refSvg,fmt,dpi,area=full,shapes=[],zip,
     probe.width=1
   }
   const docOut=['pdf','svg','eps','epsf','epsi'].includes(fmt)
-  if(docOut && meta.vector && !source.bitmap && plain)
+  if(docOut && meta.vector && source.draw && plain)
     return {bytes:await documentOutput(source,null,0,0,area,fmt,dpi,opts)}
   let {w,h,margin}=layout(meta,dpi,area,fmt?opts:{})
   if(!fmt) {

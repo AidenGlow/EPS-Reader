@@ -22,6 +22,45 @@ function ramp(){
   for(let i=0;i<65536;i++)raw.writeUInt16BE(i,2*i+1+(i>>8))
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))])
 }
+// Synthetic EMF, independent of research files: offset page, open curve,
+// filled triangle, two baselines and a non-screen reference DPI.
+function plot(){
+  const records=[]
+  function rec(type,size){
+    const buf=Buffer.alloc(size)
+    buf.writeUInt32LE(type);buf.writeUInt32LE(size,4)
+    records.push(buf)
+    return buf
+  }
+  const header=rec(1,88)
+  ;[109,59,290,139,2540,1270,7620,3810,0x464d4520,65536].forEach((n,i)=>header.writeUInt32LE(n,8+4*i))
+  header.writeUInt16LE(3,56)
+  ;[1000,1000,254,254].forEach((n,i)=>header.writeUInt32LE(n,72+4*i))
+  const select=id=>rec(37,12).writeUInt32LE(id,8)
+  select(0x80000004)
+  for(const [kind,left] of [[87,110],[86,260]]){
+    const shape=rec(kind,40),width=kind===87?80:30
+    ;[left,60,left+width,100,3].forEach((n,i)=>shape.writeUInt32LE(n,8+4*i))
+    ;[left,100,left+width/2,60,left+width,100].forEach((n,i)=>shape.writeInt16LE(n,28+2*i))
+  }
+  rec(22,12).writeUInt32LE(24,8)
+  for(const [handle,angle,x] of [[1,0,110],[2,900,242]]){
+    const font=rec(82,332)
+    font.writeUInt32LE(handle,8);font.writeInt32LE(-14,12)
+    font.writeInt32LE(angle,20);font.writeInt32LE(angle,24)
+    font.writeInt32LE(400,28);font.write('Arial',40,'utf16le')
+    select(handle)
+    const text=rec(84,100)
+    text.writeInt32LE(x,36);text.writeInt32LE(135,40)
+    text.writeUInt32LE(4,44);text.writeUInt32LE(76,48);text.writeUInt32LE(84,72)
+    text.write('TEST',76,'utf16le')
+    for(let i=0;i<4;i++)text.writeUInt32LE(11,84+4*i)
+  }
+  rec(14,20).writeUInt32LE(20,16)
+  header.writeUInt32LE(records.reduce((sum,r)=>sum+r.length,0),48)
+  header.writeUInt32LE(records.length,52)
+  return Buffer.concat(records)
+}
 async function run(){
   const browser=await chromium.launch({channel:'msedge',headless:true})
   try{
@@ -79,6 +118,31 @@ async function run(){
     assert.equal(tif.readUInt32LE(18),1004)
     await p.click('[data-mm=""]')
     await click('clear')
+    await p.setInputFiles('#files',{name:'plot.emf',mimeType:'image/emf',buffer:plot()})
+    await ready()
+    const plotInfo=await p.locator('#info').innerText()
+    assert.match(plotInfo,/50\.80 × 25\.40 mm/)
+    const checks=await p.evaluate(()=>{
+      const c=document.getElementById('image'),ctx=c.getContext('2d')
+      function ink(x,y,w,h){
+        const pixels=ctx.getImageData(x,y,w,h).data
+        let dark=0
+        for(let i=0;i<pixels.length;i+=4)if(pixels[i]<150)dark++
+        return dark
+      }
+      return [c.width,c.height,ink(72,59,6,6),ink(259,49,5,5),ink(10,105,85,33),ink(186,58,35,76)]
+    })
+    assert.deepEqual(checks.slice(0,4),[300,150,0,25])
+    assert(checks[4]>40&&checks[5]>40,'missing horizontal or rotated labels')
+    const transparent=await save('tiff')
+    const tag=id=>{
+      for(let p=10;p<10+12*transparent.readUInt16LE(8);p+=12)
+        if(transparent.readUInt16LE(p)===id)return transparent.readUInt32LE(p+8)
+    }
+    assert.deepEqual([tag(256),tag(257),tag(277),tag(338)],[600,300,4,2])
+    assert.equal(zlib.inflateSync(transparent.subarray(tag(273),tag(273)+tag(279)))[3],0)
+    await click('clear')
+    console.log('PASS EMF frame, stroke, fill, labels, transparent TIFF')
     const input=ramp()
     await p.setInputFiles('#files',{name:'private-gray.png',mimeType:'image/png',buffer:input})
     await ready()
