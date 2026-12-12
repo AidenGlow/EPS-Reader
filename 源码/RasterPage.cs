@@ -16,8 +16,9 @@ namespace EpsReader
         public readonly int FrameCount = 1;
         public readonly bool Metafile;
         readonly double originalDpiX, originalDpiY;
+        readonly BitmapFrame firstFrame;
 
-        public RasterPage(string path, CancellationToken token)
+        public RasterPage(string path, CancellationToken token, bool keepProfile = false)
         {
             try
             {
@@ -56,9 +57,11 @@ namespace EpsReader
                 }
                 token.ThrowIfCancellationRequested();
                 source = File.OpenRead(path);
-                var frames = BitmapDecoder.Create(source, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames;
+                var flags = BitmapCreateOptions.PreservePixelFormat;
+                if (keepProfile) flags |= BitmapCreateOptions.IgnoreColorProfile;
+                var frames = BitmapDecoder.Create(source, flags, BitmapCacheOption.OnDemand).Frames;
                 FrameCount = frames.Count;
-                var frame = frames[0];
+                var frame = firstFrame = frames[0];
                 int orientation = ImageConversion.GetOrientation(frame);
                 var transform = ImageConversion.OrientationTransform(orientation);
                 Bitmap = transform == null ? (BitmapSource)frame : new TransformedBitmap(frame, transform);
@@ -162,7 +165,7 @@ namespace EpsReader
 
         public void Save(string path, ExportOptions options, ExportLayout plan, CancellationToken token)
         {
-            string ext = options.Extension;
+            string ext = options.Codec;
             double dx = options.Dpi > 0 ? options.Dpi : (originalDpiX > 0 ? originalDpiX : 96);
             double dy = options.Dpi > 0 ? options.Dpi : (originalDpiY > 0 ? originalDpiY : 96);
             BitmapSource crop = options.Trim ? new CroppedBitmap(Bitmap, plan.RasterInk) : Bitmap;
@@ -174,6 +177,8 @@ namespace EpsReader
             }
             int padX = checked((int)Math.Round(pad * dx));
             int padY = checked((int)Math.Round(pad * dy));
+            if (options.NativePixels && padX == 0 && padY == 0 && plan.PixelsX == crop.PixelWidth && plan.PixelsY == crop.PixelHeight
+                && SaveNative(crop, dx, dy, path, ext, token)) return;
             var pixels = Pixels(crop, plan.PixelsX, plan.PixelsY, dx, dy, ext == "jpg" || ext == "bmp" || ext == "gif", token,
                 padX, padY, options.Transparent && ext == "png");
             Encode(path, pixels, ext, token);
@@ -198,8 +203,41 @@ namespace EpsReader
                 FigureFiles.SaveEmbedded(crop, area.Width * 72.0 / options.Dpi, area.Height * 72.0 / options.Dpi, path, options.Extension, token);
                 return;
             }
-            var pixels = Pixels(crop, area.Width, area.Height, options.Dpi, options.Dpi, options.Extension == "jpg", token);
-            Encode(path, pixels, options.Extension, token);
+            string codec = options.Codec;
+            if (options.NativePixels && SaveNative(crop, options.Dpi, options.Dpi, path, codec, token)) return;
+            var pixels = Pixels(crop, area.Width, area.Height, options.Dpi, options.Dpi, codec == "jpg", token);
+            Encode(path, pixels, codec, token);
+        }
+
+        // Avoid the 8-bit preview pipeline for unscaled TIFF and PNG. Copy scanlines verbatim
+        // so changing the physical DPI never requantizes scientific pixel values.
+        bool SaveNative(BitmapSource image, double dx, double dy, string path, string codec, CancellationToken token)
+        {
+            PixelFormat fmt = image.Format;
+            if (fmt != PixelFormats.Gray16 && fmt != PixelFormats.Gray8 && fmt != PixelFormats.Rgb48 &&
+                fmt != PixelFormats.Rgba64 && fmt != PixelFormats.Bgr24 && fmt != PixelFormats.Rgb24 &&
+                fmt != PixelFormats.Bgra32 && !(codec == "tif" && fmt == PixelFormats.Cmyk32)) return false;
+            int w = image.PixelWidth, h = image.PixelHeight;
+            ExportLayout.CheckRaster(w,h);
+            token.ThrowIfCancellationRequested();
+            var pixels = new WriteableBitmap(w,h,dx,dy,fmt,null);
+            int stride = checked((w * fmt.BitsPerPixel + 7) / 8);
+            var rows = new byte[checked(stride * Math.Min(h,64))];
+            for (int y = 0; y < h; y += 64)
+            {
+                token.ThrowIfCancellationRequested();
+                var area = new Int32Rect(0,y,w,Math.Min(64,h-y));
+                image.CopyPixels(area,rows,stride,0);
+                pixels.WritePixels(area,rows,stride,0);
+            }
+            pixels.Freeze();
+            BitmapEncoder encoder = codec == "png" ? (BitmapEncoder)new PngBitmapEncoder()
+                : new TiffBitmapEncoder { Compression = TiffCompressOption.Zip };
+            var profile = firstFrame == null ? null : firstFrame.ColorContexts;
+            encoder.Frames.Add(BitmapFrame.Create(pixels,null,null,profile));
+            using (var output = File.Create(path)) encoder.Save(output);
+            token.ThrowIfCancellationRequested();
+            return true;
         }
 
         void Encode(string path, BitmapSource pixels, string ext, CancellationToken token)

@@ -19,7 +19,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 
 [assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
 [assembly: AssemblyProduct("科研图阅")]
 [assembly: AssemblyTitle("科研图阅")]
 

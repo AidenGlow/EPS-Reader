@@ -30,7 +30,8 @@ namespace EpsReader
             {
                 var plan = page.Layout(options, token);
                 double ratio = Math.Min(1, Math.Min(400.0 / page.Bitmap.PixelWidth, 300.0 / page.Bitmap.PixelHeight));
-                bool white = options.Extension == "eps" || options.Extension == "jpg" || options.Extension == "bmp" || options.Extension == "gif";
+                string codec = options.Codec;
+                bool white = codec == "eps" || codec == "jpg" || codec == "bmp" || codec == "gif";
                 plan.Thumbnail = page.Pixels(Math.Max(1, (int)Math.Round(page.Bitmap.PixelWidth * ratio)),
                     Math.Max(1, (int)Math.Round(page.Bitmap.PixelHeight * ratio)), 96, 96, white, token);
                 return plan;
@@ -46,7 +47,8 @@ namespace EpsReader
             try
             {
                 if (FigureFiles.Document(input)) EpsRaster.Export(input, temp, options, token);
-                else using (var page = new RasterPage(input, token))
+                else using (var page = new RasterPage(input, token,
+                    options.NativePixels && options.WidthMm <= 0 && (!options.Trim || options.MarginMm == 0)))
                 {
                     var plan = page.Layout(options, token);
                     page.Save(temp, options, plan, token);

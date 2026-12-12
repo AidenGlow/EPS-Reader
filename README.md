@@ -1,6 +1,6 @@
 # 科研图阅 · Windows EPS 阅读器与科研图片转换工具
 
-**[下载 v1.4.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.4.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.4.0.zip)
+**[下载 v1.4.1 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.4.1/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.4.1.zip)
 
 科研图阅（EPS Reader）是一款中文 Windows 桌面应用，可直接打开 **EPS、EPSF、EPSI**，批量将 EPS 转成 PNG、JPEG、TIFF、BMP、PDF 或 SVG。支持图片转 EPS、局部导出、标注测距和两版差异高亮。
 
@@ -16,6 +16,8 @@
 
 ## 功能
 
+- **格式与画质**　可单独选择 JPG、JPEG、TIF、TIFF 扩展名。JPEG 有损压缩，文档转 TIFF 按 DPI 栅格化。未缩放、未加留白时，支持的位图转 TIFF 或 PNG 可保留 16 位灰度和 ICC 配置，CMYK 图像可导出 CMYK TIFF。
+
 - **缩略图栏**　点击左侧缩略图切换文件。列表按需加载，可在顶部收起。
 - **标注与测量**　绘制箭头、矩形、文字，测量毫米和像素距离。按图片保留本次会话的标注，可复制或另存为 PNG。
 - **外观与设置**　点击齿轮选择浅色、深色或跟随系统。可手动检查 GitHub 更新，也可注册到 Windows 默认应用并按格式选择打开方式。
@@ -25,7 +27,7 @@
 - **图片体检**　报告默认停靠在右侧，支持调整宽度、换边、收起和浮动。切换图片或刷新文件后自动更新。可查看尺寸、白边和色彩，检查文档中的字号、描边、字体资源及位图覆盖率，估算位图按 85 和 180 mm 排版的有效 DPI。
 - **复制与局部导出**　通过八个控制点和方向键调整选区。可复制图片或保存为 PNG、JPEG、TIFF、PDF、EPS 或 SVG。导出 PDF 时尽量保留文档中的文字和路径，位图按原像素嵌入。
 - **两版对比**　跨格式叠加，调节透明度，逐处查看变化。可将整张高亮差异图保存为 PNG。
-- **批量转换**　「多格式转换」可直接输出 PNG、JPEG、TIFF、BMP、PDF、EPS 和 SVG，另提供位图互转。SVG 保留可转换的矢量路径，文字转轮廓，位图按原像素嵌入。可设置栏宽、裁白边、加留白、保留目录结构及仅重试失败项。
+- **批量转换**　「多格式转换」可直接输出 PNG、JPG、JPEG、TIF、TIFF、BMP、PDF、EPS 和 SVG，另提供位图互转。SVG 保留可转换的矢量路径，文字转轮廓，位图按原像素嵌入。可设置栏宽、裁白边、加留白、保留目录结构及仅重试失败项。
 
 运行环境为 64 位 Windows 10 或 11。快捷键、支持的格式和 DPI 设置见[使用说明](使用说明.md)。
 

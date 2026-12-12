@@ -366,7 +366,7 @@ namespace EpsReader
         internal static string RenderExport(Input input, ScratchFolder work, ExportOptions options, Rect? selection, CancellationToken token)
         {
             string device;
-            switch (options.Extension)
+            switch (options.Codec)
             {
                 case "png": device = options.Transparent ? "pngalpha" : "png16m"; break;
                 case "svg": case "pdf": device = "pdfwrite -dAutoRotatePages=/None"; break;

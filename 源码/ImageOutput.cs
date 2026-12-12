@@ -15,7 +15,7 @@ namespace EpsReader
             var dialog = new SaveFileDialog {
                 Title = title, InitialDirectory = Path.GetDirectoryName(source),
                 FileName = Path.GetFileNameWithoutExtension(source) + suffix,
-                Filter = pngOnly ? "PNG 图片|*.png" : "PNG 图片|*.png|PDF 文档|*.pdf|EPS 图片|*.eps|SVG 图片|*.svg|JPEG 图片|*.jpg;*.jpeg|TIFF 图片|*.tif;*.tiff",
+                Filter = pngOnly ? "PNG 图片|*.png" : "PNG 图片|*.png|PDF 文档|*.pdf|EPS 图片|*.eps|SVG 图片|*.svg|JPG 图片|*.jpg|JPEG 图片|*.jpeg|TIF 图片|*.tif|TIFF 图片|*.tiff",
                 AddExtension = true, OverwritePrompt = true
             };
             while (dialog.ShowDialog(owner) == true)
@@ -35,7 +35,12 @@ namespace EpsReader
 
         public static string Extension(string path)
         {
-            string ext = Path.GetExtension(path).TrimStart('.').ToLowerInvariant();
+            return Codec(Path.GetExtension(path));
+        }
+
+        public static string Codec(string suffix)
+        {
+            string ext = suffix.TrimStart('.').ToLowerInvariant();
             return ext == "jpeg" ? "jpg" : ext == "tiff" ? "tif" : ext;
         }
 

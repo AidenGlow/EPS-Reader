@@ -63,7 +63,7 @@ namespace EpsReader
                 EpsRaster.Export(path, output, options, selection, token);
                 return;
             }
-            using (var page = new RasterPage(path, token))
+            using (var page = new RasterPage(path, token, options.NativePixels))
                 page.SaveRegion(output, options, selection, token);
         }
     }

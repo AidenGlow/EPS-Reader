@@ -61,8 +61,9 @@ namespace EpsReader
         readonly Brush checkerboard;
         readonly FileQueue[] queues = { new FileQueue(), new FileQueue(), new FileQueue() };
         static readonly string[][] Allowed = { FigureFiles.All, FigureFiles.Images.Concat(new[] { ".pdf", ".svg" }).ToArray(), FigureFiles.Images };
-        static readonly string[][] Labels = {new[] {"PNG", "JPEG", "TIFF", "BMP", "PDF", "EPS", "SVG"}, new[] {"EPS"}, new[] {"PNG", "JPEG", "TIFF", "BMP", "GIF", "WebP"}};
-        static readonly string[][] Extensions = {new[] {"png","jpg","tif","bmp","pdf","eps","svg"}, new[] {"eps"}, new[] {"png","jpg","tif","bmp","gif","webp"}};
+        static readonly string[][] Extensions = {new[] {"png","jpg","jpeg","tif","tiff","bmp","pdf","eps","svg"}, new[] {"eps"}, new[] {"png","jpg","jpeg","tif","tiff","bmp","gif","webp"}};
+        static readonly string[][] Labels = Extensions.Select(group => group.Select(ext =>
+            ext == "webp" ? "WebP" : ext.ToUpperInvariant()).ToArray()).ToArray();
         bool PhysicalSize { get { return Exporting && (Extension == "pdf" || Extension == "eps" || Extension == "svg"); } }
         string DpiKey { get { return new[] {"ExportDpi","ImportDpi","RasterDpi"}[mode.SelectedIndex]; } }
         string Extension { get { return Extensions[mode.SelectedIndex][format.SelectedIndex]; } }
@@ -171,7 +172,10 @@ namespace EpsReader
             dpi.IsEnabled = !PhysicalSize;
             dpi.Visibility = PhysicalSize ? Visibility.Collapsed : Visibility.Visible;
             El<TextBlock>("SizeMode").Visibility = PhysicalSize ? Visibility.Visible : Visibility.Collapsed;
-            El<TextBlock>("Hint").Text = Exporting ? (PhysicalSize ? "按物理尺寸输出，尽量保留矢量路径。位图按原像素嵌入，不会自动转为矢量路径。多页取首页。" :
+            string codec = ImageOutput.Codec(Extension);
+            El<TextBlock>("Hint").Text = codec == "jpg" ? "JPG 和 JPEG 编码相同，均为有损压缩，透明处铺白。多页取首页。保留细节可选 TIFF 或 PNG。" :
+                codec == "tif" ? "TIF 和 TIFF 均使用无损压缩。文档按 DPI 栅格化，多页取首页。位图未设目标宽度时保留原像素尺寸。" :
+                Exporting ? (PhysicalSize ? "按物理尺寸输出，尽量保留矢量路径。位图按原像素嵌入，不会自动转为矢量路径。多页取首页。" :
                 "支持混合格式和裁白边。位图未设宽度时保留原始像素。多页文件取首页。") : mode.SelectedIndex == 1 ?
                 "支持位图、PDF 和 SVG。位图保留原始像素，文档取首页。" :
                 "支持 PNG、JPEG、TIFF、BMP、GIF 和静态 WebP 互转，也可读取 EMF、WMF。多帧取首帧。";
@@ -220,7 +224,7 @@ namespace EpsReader
                 var bounds = Rect.Union(plan.Original, plan.Frame);
                 double factor = Math.Min(360 / bounds.Width, 260 / bounds.Height);
                 var canvas = El<Canvas>("PreviewCanvas");
-                bool alpha = options.Transparent || (!FigureFiles.Document(item.Path) && (options.Extension == "png" || options.Extension == "tif" || options.Extension == "webp"));
+                bool alpha = options.Transparent || (!FigureFiles.Document(item.Path) && (options.Extension == "png" || options.Codec == "tif" || options.Extension == "webp"));
                 canvas.Background = alpha ? checkerboard : Brushes.White;
                 canvas.Width = bounds.Width * factor + 6; canvas.Height = bounds.Height * factor + 6;
                 var thumb = El<Image>("Thumbnail"); thumb.Source = plan.Thumbnail;
