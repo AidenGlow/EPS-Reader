@@ -11,7 +11,7 @@ h2{font-size:clamp(26px,2.5vw,36px)}
 h3{font-size:21px}
 p,dd,li{color:var(--muted)}
 header{background:#fff;border-bottom:1px solid var(--line)}
-nav,.brand,.actions,figcaption,footer div,.tags,.kicker{display:flex;align-items:center}
+nav,.brand,figcaption,footer div,.tags,.kicker{display:flex;align-items:center}
 nav{height:76px;gap:36px;font-size:15px}
 nav a{color:var(--ink)}
 .brand{gap:11px;font-size:21px;font-weight:700;margin-right:auto}
@@ -26,13 +26,15 @@ nav a{color:var(--ink)}
 .intro h1{font-size:clamp(30px,3vw,40px);margin:18px 0 20px;line-height:1.22;letter-spacing:-.042em}
 .lead strong{color:var(--blue)}
 .lead{font-size:clamp(16px,1.3vw,19px);max-width:25em}
-.actions{gap:22px;font-weight:600;font-size:15px;margin-top:32px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 23px;line-height:1.65;border-radius:9px;background:var(--blue);color:white;font-size:17px}
-.btn:hover{background:#064cb5}
-.actions .online{border:1px solid #b3cdf8;border-radius:9px;background:white;color:#105bd0;padding:12px 18px;white-space:nowrap}
-.actions .online:hover{background:#eaf3ff;text-decoration:none}
-.actions{flex-wrap:wrap}
-.meta{font-size:13px;margin-top:12px}
+.actions{display:grid;grid-template-columns:1.08fr 1fr;gap:16px;max-width:460px;margin-top:32px;text-align:center}
+.actions a{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:10px 6px;border-radius:10px;line-height:1.4;text-decoration:none}
+.online{background:#095bdc;color:#fff;font-size:19px;font-weight:700;box-shadow:0 4px 12px #095bdc26}
+.online:hover{background:#064bbd}
+.online:active{background:#073d98;box-shadow:none}
+.btn{background:#fff;border:1px solid #b4c9e3;color:#204673;font-size:16px;font-weight:600}
+.btn:hover{border-color:var(--blue);color:var(--blue);background:#f7fbff}
+.actions small{display:block;margin-top:10px;color:var(--muted);font-size:12px}
+.online + small{color:#205699;font-size:13px;font-weight:600}
 .screen,.guide img{display:block;width:100%;border-radius:12px;border:1px solid #c1cee0;box-shadow:0 18px 45px #193b7124;overflow:hidden;background:white}
 .screen{aspect-ratio:1177/742;cursor:zoom-in}
 .screen img{width:100%;height:100%;object-fit:contain;display:block}
@@ -63,7 +65,7 @@ summary:after{content:"+";color:var(--blue)}
 details[open] summary:after{content:"−"}
 details p{margin-top:10px}
 .end{background:#f0f6ff;padding:60px 5%;text-align:center}
-.end .actions{justify-content:center}
+.end .actions{margin-inline:auto}
 footer div{padding:32px 0;gap:24px;font-size:14px;flex-wrap:wrap}
 footer strong{margin-right:auto}
 .guide{max-width:800px;padding:52px 0 76px}
@@ -94,9 +96,14 @@ dd{margin:0}
  .hide{display:none}
  .intro{padding:30px 0}
  .intro h1{font-size:clamp(25px,6.8vw,31px)}
- .actions{font-size:14px;gap:16px;margin-top:24px;flex-wrap:wrap}
- .btn{font-size:15px;gap:6px;padding:12px 16px}
- .meta{font-size:12px}
+ .actions{gap:10px;margin-top:24px}
+ .actions a{min-height:50px;gap:6px}
+ .online{font-size:17px}
+ .btn{font-size:14px}
+ .actions small{font-size:12px}
+ .actions small span{display:none}
+ .actions svg{width:18px}
+ @media(max-width:380px){.online svg:last-child{display:none}.btn svg{display:none}}
  button{padding:4px 10px}
  .formats{padding:12px 0;display:block}
  .label{display:inline-block;font-size:13px;margin-right:6px}
