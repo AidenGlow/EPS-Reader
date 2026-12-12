@@ -1,0 +1,231 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Gdi = System.Drawing;
+
+namespace EpsReader
+{
+    internal sealed class RasterPage : IDisposable
+    {
+        FileStream source;
+        ScratchFolder work;
+        public readonly BitmapSource Bitmap;
+        public readonly int FrameCount = 1;
+        public readonly bool Metafile;
+        readonly double originalDpiX, originalDpiY;
+
+        public RasterPage(string path, CancellationToken token)
+        {
+            try
+            {
+                string ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext == ".wmf" || ext == ".emf")
+                {
+                    Metafile = true;
+                    using (var drawing = new Gdi.Imaging.Metafile(path))
+                    {
+                        double width = drawing.Width / Math.Max(1.0, drawing.HorizontalResolution);
+                        double height = drawing.Height / Math.Max(1.0, drawing.VerticalResolution);
+                        double dpi = Math.Min(600, Math.Min(8192 / Math.Max(width, height), Math.Sqrt(16000000 / (width * height))));
+                        int w = ExportLayout.Pixels(width * dpi), h = ExportLayout.Pixels(height * dpi);
+                        using (var surface = new Gdi.Bitmap(w, h))
+                        {
+                            using (var g = Gdi.Graphics.FromImage(surface))
+                            {
+                                g.SmoothingMode = Gdi.Drawing2D.SmoothingMode.AntiAlias;
+                                g.DrawImage(drawing, new Gdi.Rectangle(0, 0, w, h));
+                            }
+                            var data = surface.LockBits(new Gdi.Rectangle(0, 0, w, h), Gdi.Imaging.ImageLockMode.ReadOnly, Gdi.Imaging.PixelFormat.Format32bppArgb);
+                            try { Bitmap = BitmapSource.Create(w, h, dpi, dpi, PixelFormats.Bgra32, null, data.Scan0, data.Stride * h, data.Stride); }
+                            finally { surface.UnlockBits(data); }
+                            Bitmap.Freeze();
+                        }
+                        originalDpiX = originalDpiY = dpi;
+                    }
+                    return;
+                }
+                if (string.Equals(Path.GetExtension(path), ".webp", StringComparison.OrdinalIgnoreCase))
+                {
+                    work = new ScratchFolder();
+                    File.Copy(path, Path.Combine(work.Path, "input.webp"));
+                    EpsRaster.RunTool("dwebp.exe", work.Path, "input.webp -o image.png", token);
+                    path = Path.Combine(work.Path, "image.png");
+                }
+                token.ThrowIfCancellationRequested();
+                source = File.OpenRead(path);
+                var frames = BitmapDecoder.Create(source, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand).Frames;
+                FrameCount = frames.Count;
+                var frame = frames[0];
+                int orientation = ImageConversion.GetOrientation(frame);
+                var transform = ImageConversion.OrientationTransform(orientation);
+                Bitmap = transform == null ? (BitmapSource)frame : new TransformedBitmap(frame, transform);
+                originalDpiX = orientation < 5 ? frame.DpiX : frame.DpiY;
+                originalDpiY = orientation < 5 ? frame.DpiY : frame.DpiX;
+            }
+            catch { Dispose(); throw; }
+        }
+
+        public static Int32Rect MeasureInk(BitmapSource bitmap, CancellationToken token)
+        {
+            var image = new FormatConvertedBitmap(bitmap, PixelFormats.Pbgra32, null, 0);
+            int w = image.PixelWidth, h = image.PixelHeight;
+            int left = w, top = h, right = -1, bottom = -1;
+            int stride = checked(w * 4);
+            var block = new byte[checked(stride * Math.Min(32, h))];
+            for (int start = 0; start < h; start += 32)
+            {
+                token.ThrowIfCancellationRequested();
+                int count = Math.Min(32, h - start);
+                image.CopyPixels(new Int32Rect(0, start, w, count), block, stride, 0);
+                for (int row = 0; row < count; row++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = row * stride + x * 4;
+                    // Distance from white after compositing on a white background.
+                    if (block[i + 3] - Math.Min(block[i], Math.Min(block[i + 1], block[i + 2])) < 10) continue;
+                    left = Math.Min(left, x); top = Math.Min(top, start + row);
+                    right = Math.Max(right, x); bottom = start + row;
+                }
+            }
+            return right < 0 ? Int32Rect.Empty : new Int32Rect(left, top, right - left + 1, bottom - top + 1);
+        }
+
+        public ExportLayout Layout(ExportOptions options, CancellationToken token = default(CancellationToken))
+        {
+            double dx = options.Dpi > 0 ? options.Dpi : (originalDpiX > 0 ? originalDpiX : 96);
+            double dy = options.Dpi > 0 ? options.Dpi : (originalDpiY > 0 ? originalDpiY : 96);
+            int w = Bitmap.PixelWidth, h = Bitmap.PixelHeight;
+            double wp = w * 72.0 / dx, hp = h * 72.0 / dy;
+            var crop = options.Trim ? MeasureInk(Bitmap, token) : Int32Rect.Empty;
+            if (crop.IsEmpty) crop = new Int32Rect(0, 0, w, h);
+            var ink = new Rect(crop.X * 72.0 / dx, (h - crop.Y - crop.Height) * 72.0 / dy,
+                crop.Width * 72.0 / dx, crop.Height * 72.0 / dy);
+            var plan = ExportLayout.ForPage(new Rect(0, 0, wp, hp), ink, options);
+            plan.RasterInk = crop;
+            if (options.DocumentOutput)
+            {
+                // Change the physical placement of an embedded image without resampling.
+                plan.PixelsX = crop.Width;
+                plan.PixelsY = crop.Height;
+            }
+            else
+            {
+                plan.PixelsX = ExportLayout.Pixels(plan.WidthPt * dx / 72);
+                plan.PixelsY = ExportLayout.Pixels(plan.HeightPt * dy / 72);
+            }
+            return plan;
+        }
+
+        public BitmapSource Pixels(int w, int h, double dx, double dy, bool white, CancellationToken token)
+        {
+            return Pixels(Bitmap, w, h, dx, dy, white, token);
+        }
+
+        internal static BitmapSource Pixels(BitmapSource scaled, int w, int h, double dx, double dy, bool white, CancellationToken token,
+            int padX = 0, int padY = 0, bool transparentPad = false)
+        {
+            ExportLayout.CheckRaster(w, h);
+            token.ThrowIfCancellationRequested();
+            int innerW = w - 2 * padX, innerH = h - 2 * padY;
+            if (innerW < 1 || innerH < 1) throw new InvalidDataException("留白过大，请减少四周留白或增加输出尺寸。");
+            if (innerW != scaled.PixelWidth || innerH != scaled.PixelHeight)
+                scaled = new TransformedBitmap(scaled, new ScaleTransform((double)innerW / scaled.PixelWidth, (double)innerH / scaled.PixelHeight));
+            var converted = new FormatConvertedBitmap(scaled, white ? PixelFormats.Pbgra32 : PixelFormats.Bgra32, null, 0);
+            var data = new byte[checked(w * h * 4)];
+            int stride = w * 4;
+            if ((padX != 0 || padY != 0) && !transparentPad)
+            {
+                for (int i = 0; i < stride; i++) data[i] = 255;
+                for (int y = 1; y < h; y++) Buffer.BlockCopy(data, 0, data, y * stride, stride);
+            }
+            for (int y = 0; y < innerH; y += 64)
+            {
+                token.ThrowIfCancellationRequested();
+                int rows = Math.Min(64, innerH - y);
+                int offset = (y + padY) * stride;
+                converted.CopyPixels(new Int32Rect(0, y, innerW, rows), data, stride, offset + padX * 4);
+                if (!white) continue;
+                for (int i = offset; i < offset + rows * stride; i += 4)
+                {
+                    int fill = 255 - data[i + 3];
+                    for (int c = 0; c < 3; c++) data[i + c] = (byte)Math.Min(255, data[i + c] + fill);
+                    data[i + 3] = 255;
+                }
+            }
+            var result = BitmapSource.Create(w, h, dx, dy, PixelFormats.Bgra32, null, data, stride);
+            result.Freeze();
+            return result;
+        }
+
+        public void Save(string path, ExportOptions options, ExportLayout plan, CancellationToken token)
+        {
+            string ext = options.Extension;
+            double dx = options.Dpi > 0 ? options.Dpi : (originalDpiX > 0 ? originalDpiX : 96);
+            double dy = options.Dpi > 0 ? options.Dpi : (originalDpiY > 0 ? originalDpiY : 96);
+            BitmapSource crop = options.Trim ? new CroppedBitmap(Bitmap, plan.RasterInk) : Bitmap;
+            double pad = options.Trim ? options.MarginMm / 25.4 : 0;
+            if (options.DocumentOutput)
+            {
+                FigureFiles.SaveEmbedded(crop, plan.WidthPt, plan.HeightPt, path, ext, token, pad * 72);
+                return;
+            }
+            int padX = checked((int)Math.Round(pad * dx));
+            int padY = checked((int)Math.Round(pad * dy));
+            var pixels = Pixels(crop, plan.PixelsX, plan.PixelsY, dx, dy, ext == "jpg" || ext == "bmp" || ext == "gif", token,
+                padX, padY, options.Transparent && ext == "png");
+            Encode(path, pixels, ext, token);
+        }
+
+        public static Int32Rect Region(int width, int height, Rect? region)
+        {
+            var r = region ?? new Rect(0, 0, 1, 1);
+            int x = Math.Max(0, Math.Min(width - 1, (int)Math.Round(r.Left * width)));
+            int y = Math.Max(0, Math.Min(height - 1, (int)Math.Round(r.Top * height)));
+            int right = Math.Min(width, (int)Math.Round(r.Right * width));
+            int bottom = Math.Min(height, (int)Math.Round(r.Bottom * height));
+            return new Int32Rect(x, y, Math.Max(1, right - x), Math.Max(1, bottom - y));
+        }
+
+        public void SaveRegion(string path, ExportOptions options, Rect? region, CancellationToken token)
+        {
+            var area = Region(Bitmap.PixelWidth, Bitmap.PixelHeight, region);
+            BitmapSource crop = region.HasValue ? new CroppedBitmap(Bitmap, area) : Bitmap;
+            if (options.DocumentOutput)
+            {
+                FigureFiles.SaveEmbedded(crop, area.Width * 72.0 / options.Dpi, area.Height * 72.0 / options.Dpi, path, options.Extension, token);
+                return;
+            }
+            var pixels = Pixels(crop, area.Width, area.Height, options.Dpi, options.Dpi, options.Extension == "jpg", token);
+            Encode(path, pixels, options.Extension, token);
+        }
+
+        void Encode(string path, BitmapSource pixels, string ext, CancellationToken token)
+        {
+            BitmapEncoder encoder;
+            switch (ext)
+            {
+                case "webp": case "png": encoder = new PngBitmapEncoder(); break;
+                case "jpg": encoder = new JpegBitmapEncoder {QualityLevel = 95}; break;
+                case "tif": encoder = new TiffBitmapEncoder {Compression = TiffCompressOption.Zip}; break;
+                case "bmp": encoder = new BmpBitmapEncoder(); break;
+                case "gif": encoder = new GifBitmapEncoder(); break;
+                default: throw new InvalidDataException("不支持此输出格式。");
+            }
+            encoder.Frames.Add(BitmapFrame.Create(pixels));
+            if (ext == "webp" && work == null) work = new ScratchFolder();
+            string encoded = ext == "webp" ? Path.Combine(work.Path, "output.png") : path;
+            using (var output = File.Create(encoded)) encoder.Save(output);
+            token.ThrowIfCancellationRequested();
+            if (ext == "webp")
+            {
+                EpsRaster.RunTool("cwebp.exe", work.Path, "-quiet -lossless output.png -o output.webp", token);
+                File.Copy(Path.Combine(work.Path, "output.webp"), path);
+            }
+        }
+
+        public void Dispose() { if (source != null) source.Dispose(); if (work != null) work.Dispose(); }
+    }
+}

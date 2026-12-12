@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://aidenglow.github.io/EPS-Reader/sitemap.xml

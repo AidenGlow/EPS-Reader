@@ -1,0 +1,30 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%Title: Low-pass frequency response
+%%BoundingBox: 0 0 640 420
+%%Pages: 1
+%%EndComments
+1 1 1 setrgbcolor 0 0 640 420 rectfill
+/label { /Helvetica findfont exch scalefont setfont moveto show } bind def
+0.10 0.25 0.22 setrgbcolor
+/Helvetica-Bold findfont 28 scalefont setfont 48 355 moveto (Frequency response) show
+(LOW-PASS FILTER) 49 392 9 label
+0.37 0.43 0.41 setrgbcolor (Normalized amplitude versus frequency ratio) 49 331 12 label
+/x0 86 def /y0 75 def /gw 506 def /gh 225 def
+0.85 0.89 0.87 setrgbcolor 0.65 setlinewidth
+0 1 4 { /i exch def newpath x0 y0 i gh 4 div mul add moveto gw 0 rlineto stroke } for
+0 1 4 { /i exch def newpath x0 i gw 4 div mul add y0 moveto 0 gh rlineto stroke } for
+0.34 0.40 0.37 setrgbcolor
+(1.0) 59 296 10 label (0.5) 59 183 10 label (0.0) 59 72 10 label
+(0.1) 78 54 10 label (1) 335 54 10 label (10) 585 54 10 label
+(Frequency / cutoff frequency) 251 28 11 label
+0.82 0.46 0.19 setrgbcolor [4 4] 0 setdash 1.1 setlinewidth
+newpath x0 gw 2 div add y0 moveto 0 gh rlineto stroke [] 0 setdash
+0.08 0.43 0.33 setrgbcolor 2.9 setlinewidth 1 setlinejoin
+newpath 0 1 400 {
+  /i exch def /t i 400 div def /f 10 t 2 mul 1 sub exp def
+  x0 t gw mul add y0 gh 1 f dup mul add sqrt div add
+  i 0 eq { moveto } { lineto } ifelse
+} for stroke
+newpath x0 gw 2 div add y0 gh 2 sqrt div add 4 0 360 arc fill
+showpage
+%%EOF

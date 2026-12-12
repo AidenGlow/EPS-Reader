@@ -1,0 +1,27 @@
+%!PS-Adobe-3.0 EPSF-3.0
+%%Title: Lissajous figure
+%%BoundingBox: (atend)
+%%Pages: 1
+%%EndComments
+40 55 translate
+1 1 1 setrgbcolor 0 0 640 420 rectfill
+/Helvetica findfont 9 scalefont setfont
+0.10 0.25 0.22 setrgbcolor 48 392 moveto (PARAMETRIC CURVES) show
+/Helvetica-Bold findfont 28 scalefont setfont 48 355 moveto (Lissajous figure) show
+/Helvetica findfont 12 scalefont setfont
+0.37 0.43 0.41 setrgbcolor 49 331 moveto (Frequency ratio 3 : 2) show
+0.87 0.90 0.88 setrgbcolor .7 setlinewidth
+0 1 8 { /i exch def newpath 80 i 60 mul add 55 moveto 0 235 rlineto stroke } for
+0 1 4 { /i exch def newpath 80 57 i 58 mul add moveto 480 0 rlineto stroke } for
+0.16 0.41 0.56 setrgbcolor 2.7 setlinewidth 1 setlinejoin
+newpath 0 1 720 {
+  /i exch def /t i .5 mul def
+  320 t 3 mul 32 add sin 223 mul add 173 t 2 mul sin 108 mul add
+  i 0 eq { moveto } { lineto } ifelse
+} for stroke
+/Helvetica findfont 11 scalefont setfont
+0.37 0.43 0.41 setrgbcolor 206 26 moveto (x = sin\(3t + phase\)    /    y = sin\(2t\)) show
+showpage
+%%Trailer
+%%BoundingBox: 40 55 680 475
+%%EOF
