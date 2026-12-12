@@ -17,6 +17,68 @@ namespace EpsReader
         public readonly bool Metafile;
         readonly double originalDpiX, originalDpiY;
         readonly BitmapFrame firstFrame;
+        public readonly PixelFormat SourceFormat;
+        readonly bool mappedSamples;
+        readonly int sourceOrientation;
+
+        // Use numeric intensities for scientific grayscale, not the WIC scRGB transfer curve.
+        // Float data outside [0,1] is windowed over its finite range for viewing only.
+        static BitmapSource MapSamples(BitmapFrame frame, bool gray, CancellationToken token)
+        {
+            int w = frame.PixelWidth, h = frame.PixelHeight;
+            ExportLayout.CheckRaster(w,h);
+            int rows = Math.Min(32,h);
+            var raw = new byte[w*rows*4];
+            var floats = gray ? new float[w*rows] : null;
+            int stride = gray ? w : 3*w;
+            var output = new byte[stride*rows];
+            double lo = double.PositiveInfinity, hi = double.NegativeInfinity;
+            if (gray)
+            {
+                for (int y=0;y<h;y+=rows)
+                {
+                    token.ThrowIfCancellationRequested();
+                    int n = Math.Min(rows,h-y);
+                    frame.CopyPixels(new Int32Rect(0,y,w,n),floats,w*4,0);
+                    for (int i=0;i<w*n;i++)
+                    {
+                        double v = floats[i];
+                        if (double.IsNaN(v) || double.IsInfinity(v)) continue;
+                        if (v < lo) lo = v;
+                        if (v > hi) hi = v;
+                    }
+                }
+                if (lo >= hi || (lo >= 0 && hi <= 1)) { lo=0; hi=1; }
+            }
+            var image = new WriteableBitmap(w,h,frame.DpiX,frame.DpiY,gray ? PixelFormats.Gray8 : PixelFormats.Rgb24,null);
+            for (int y=0;y<h;y+=rows)
+            {
+                token.ThrowIfCancellationRequested();
+                int n = Math.Min(rows,h-y);
+                var rect = new Int32Rect(0,y,w,n);
+                if (gray)
+                {
+                    frame.CopyPixels(rect,floats,w*4,0);
+                    for (int i=0;i<w*n;i++)
+                    {
+                        double v = floats[i];
+                        output[i] = !(v > lo) ? (byte)0 : v >= hi ? (byte)255 : (byte)(.5+(v-lo)*255/(hi-lo));
+                    }
+                }
+                else
+                {
+                    frame.CopyPixels(rect,raw,w*4,0);
+                    for (int i=0;i<w*n;i++)
+                    {
+                        int k = 255-raw[4*i+3];
+                        for (int c=0;c<3;c++) output[3*i+c] = (byte)(((255-raw[4*i+c])*k+127)/255);
+                    }
+                }
+                image.WritePixels(rect,output,stride,0);
+            }
+            image.Freeze();
+            return image;
+        }
         readonly string metaPath;
 
         // ENHMETAHEADER.rclFrame is in hundredths of a millimetre. Bounds are device pixels.
@@ -84,7 +146,11 @@ namespace EpsReader
                         else if (boxW > 0 && boxH > 0) dpi = Math.Min(dpi,Math.Min(boxW/width,boxH/height));
                         int w = ExportLayout.Pixels(width * dpi), h = ExportLayout.Pixels(height * dpi);
                         originalDpiX = w / width; originalDpiY = h / height;
-                        Bitmap = Replay(drawing,w,h,originalDpiX,originalDpiY,new Rect(0,0,1,1),token);
+                        // Supersample small previews so GDI text and cosmetic strokes survive downscaling.
+                        int scale = (requestedDpi > 36 || boxW > 0) && (long)w*h <= 4000000 && Math.Max(w,h)<=4096 ? 2 : 1;
+                        var rendered = Replay(drawing,w*scale,h*scale,originalDpiX*scale,originalDpiY*scale,new Rect(0,0,1,1),token);
+                        Bitmap = scale == 1 ? rendered : Pixels(rendered,w,h,originalDpiX,originalDpiY,false,token);
+                        SourceFormat = Bitmap.Format;
                     }
                     return;
                 }
@@ -104,7 +170,13 @@ namespace EpsReader
                 var frame = firstFrame = frames[0];
                 int orientation = ImageConversion.GetOrientation(frame);
                 var transform = ImageConversion.OrientationTransform(orientation);
-                Bitmap = transform == null ? (BitmapSource)frame : new TransformedBitmap(frame, transform);
+                SourceFormat = frame.Format;
+                sourceOrientation = orientation;
+                bool gray = frame.Format == PixelFormats.Gray32Float;
+                mappedSamples = gray || (frame.Format == PixelFormats.Cmyk32 &&
+                    (frame.ColorContexts == null || frame.ColorContexts.Count == 0));
+                BitmapSource display = mappedSamples ? MapSamples(frame,gray,token) : (BitmapSource)frame;
+                Bitmap = transform == null ? display : new TransformedBitmap(display, transform);
                 originalDpiX = orientation < 5 ? frame.DpiX : frame.DpiY;
                 originalDpiY = orientation < 5 ? frame.DpiY : frame.DpiX;
             }
@@ -276,6 +348,13 @@ namespace EpsReader
         // so changing the physical DPI never requantizes scientific pixel values.
         bool SaveNative(BitmapSource image, double dx, double dy, string path, string codec, CancellationToken token)
         {
+            if (mappedSamples && codec == "tif" && SourceFormat == PixelFormats.Cmyk32)
+            {
+                var transform = ImageConversion.OrientationTransform(sourceOrientation);
+                BitmapSource native = transform == null ? (BitmapSource)firstFrame : new TransformedBitmap(firstFrame,transform);
+                var region = image as CroppedBitmap;
+                image = region == null ? native : new CroppedBitmap(native,region.SourceRect);
+            }
             PixelFormat fmt = image.Format;
             if (fmt != PixelFormats.Gray16 && fmt != PixelFormats.Gray8 && fmt != PixelFormats.Rgb48 &&
                 fmt != PixelFormats.Rgba64 && fmt != PixelFormats.Bgr24 && fmt != PixelFormats.Rgb24 &&
@@ -296,7 +375,7 @@ namespace EpsReader
             pixels.Freeze();
             BitmapEncoder encoder = codec == "png" ? (BitmapEncoder)new PngBitmapEncoder()
                 : new TiffBitmapEncoder { Compression = TiffCompressOption.Zip };
-            var profile = firstFrame == null ? null : firstFrame.ColorContexts;
+            var profile = firstFrame == null || mappedSamples ? null : firstFrame.ColorContexts;
             encoder.Frames.Add(BitmapFrame.Create(pixels,null,null,profile));
             using (var output = File.Create(path)) encoder.Save(output);
             token.ThrowIfCancellationRequested();

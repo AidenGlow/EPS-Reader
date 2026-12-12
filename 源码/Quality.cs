@@ -56,19 +56,20 @@ namespace EpsReader
             using (var page = new RasterPage(path, token))
             {
                 var layout = page.Layout(new ExportOptions { Dpi = 0 });
-                string format = page.Bitmap.Format.ToString();
+                string format = page.SourceFormat.ToString();
                 string model = format.StartsWith("Cmyk") ? "CMYK" : format.Contains("Gray") || format == "BlackWhite" ? "灰度" :
                     format.StartsWith("Indexed") ? "索引色" : "RGB";
                 Add("图像构成", page.Metafile ? "Windows 图元文件 · 已栅格化" : "位图 · 100%");
                 Add(page.Metafile ? "渲染像素" : "原始像素", string.Format("{0} × {1} px", layout.PixelsX, layout.PixelsY));
-                Add("解码色彩", model + " · " + format + " · " + page.Bitmap.Format.BitsPerPixel + " 位/像素");
+                Add("解码色彩", model + " · " + format + " · " + page.SourceFormat.BitsPerPixel + " 位/像素");
                 Add(page.Metafile ? "渲染分辨率" : "文件分辨率", string.Format("{0:0.##} × {1:0.##} DPI",
                     layout.PixelsX * 72 / layout.WidthPt, layout.PixelsY * 72 / layout.HeightPt));
                 Add("按栏宽排版", string.Format("85 mm 约 {0:0} DPI  ·  180 mm 约 {1:0} DPI",
                     layout.PixelsX * 25.4 / 85, layout.PixelsX * 25.4 / 180));
                 Add("300 DPI 可用宽度", string.Format("约 {0:0.##} mm", layout.PixelsX * 25.4 / 300));
                 Add("字体与描边", "像素中无法直接测量字号、字体嵌入和线宽");
-                note = page.Metafile ? "图元文件在本机栅格化，按渲染后的像素评估。" :
+                note = format == "Gray32Float" ? "浮点灰度预览按 0 到 1 线性映射，超出范围时按有限像素的最小值和最大值拉伸。请保留原始数据。" :
+                    page.Metafile ? "图元文件在本机栅格化，按渲染后的像素评估。" :
                     "文件分辨率来自解码器，缺少元数据时可能采用默认值。排版清晰度取决于原始像素和实际放置宽度。";
             }
         }

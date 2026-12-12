@@ -1,12 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import './offline-assets.js'
+import './engines.js'
 import {drawing,coverage,bounds,difference} from './inspect.js'
-import {direct,details} from './precision.js'
+import {direct,details,tiffBitmap} from './precision.js'
 import {ext,dimensions,previewScale,marks,full,layout,transform,simulate} from './graphics.js'
 import {encode} from './encode.js'
 import {openEmf} from './emf.js'
 
 const notice = text => postMessage({text})
-const mupdf = async () => (await import('./vendor/mupdf/mupdf.js')).default
+async function binary(path){
+  const name=path.includes('/gs/')?'Ghostscript':'MuPDF'
+  const tell=text=>postMessage({engine:true,text})
+  let progress='正在准备 '+name+'，首次使用需要下载…'
+  tell(progress)
+  const wait=setInterval(()=>tell(progress),12000)
+  try{
+    const response=await self.figureEngine(path,(done,total)=>{
+      progress=name+' · 已下载 '+done+' / '+total+' 个分块'
+      tell(progress)
+    })
+    return new Uint8Array(await response.arrayBuffer())
+  }finally{clearInterval(wait)}
+}
+let library
+function mupdf(){
+  return library??=(async()=>{
+    self.$libmupdf_wasm_Module={wasmBinary:await binary('vendor/mupdf/mupdf-wasm.wasm')}
+    try{return (await import('./vendor/mupdf/mupdf.js')).default}
+    finally{delete self.$libmupdf_wasm_Module}
+  })()
+}
 const LARGE='图片过大，请降低 DPI、缩小选区或使用 Windows 版'
 function check(w,h,limit=24e6) {
   if(!(w>0&&h>0&&w*h<=limit&&Math.max(w,h)<=16384)) throw Error(LARGE)
@@ -14,7 +37,7 @@ function check(w,h,limit=24e6) {
 async function gs(data,toPDF) {
   notice('正在本机加载 Ghostscript 并处理 '+(toPDF?'EPS':'PDF')+'…')
   const load=(await import('./vendor/gs/gs.js')).default
-  const mod=await load({noInitialRun:true,print:()=>{},printErr:()=>{}})
+  const mod=await load({wasmBinary:await binary('vendor/gs/gs.wasm'),noInitialRun:true,print:()=>{},printErr:()=>{}})
   if(toPDF && data.length>12 && data[0]===197 && data[1]===208 && data[2]===211 && data[3]===198) {
     const header=new DataView(data.buffer,data.byteOffset), offset=header.getUint32(4,true)
     data=data.subarray(offset,offset+header.getUint32(8,true))
@@ -46,6 +69,22 @@ function inspect(page,meta) {
   } catch { /* The page can still be rendered without structured text. */ }
 }
 async function open(file,index,preview,svg) {
+  const source=await decode(file,index,preview,svg)
+  const {meta}=source,o=meta.orientation
+  if(!(o>=2&&o<=8))return source
+  // Apply the file orientation before user rotations, cropping and comparisons.
+  const matrices=[null,null,[-1,0,0,1,1,0],[-1,0,0,-1,1,1],[1,0,0,-1,0,1],
+    [0,1,1,0,0,0],[0,1,-1,0,1,0],[0,-1,-1,0,1,1],[0,-1,1,0,0,1]]
+  const raw=source.bitmap||render(source,meta.w,meta.h,full,await mupdf(),true)
+  if(o>=5)[meta.w,meta.h]=[meta.h,meta.w]
+  const canvas=new OffscreenCanvas(meta.w,meta.h),ctx=canvas.getContext('2d')
+  const [a,b,c,d,x,y]=matrices[o]
+  ctx.setTransform(a,b,c,d,x*meta.w,y*meta.h)
+  ctx.drawImage(raw,0,0)
+  raw.close?.()
+  return {meta,bitmap:canvas.transferToImageBitmap()}
+}
+async function decode(file,index,preview,svg) {
   const type=ext(file)
   if(type==='emf')return openEmf(await file.arrayBuffer())
   if(['eps','pdf','tif','tiff'].includes(type)) {
@@ -55,13 +94,19 @@ async function open(file,index,preview,svg) {
       if(preview&&data.byteLength<=8*1048576)postMessage({pdf:new Blob([data],{type:'application/pdf'})})
     }
     notice('正在本机解析页面…')
-    const m=await mupdf()
     const tiff=type.startsWith('tif')
+    if(tiff){
+      const info=details(data,type)||{}
+      const bitmap=await tiffBitmap(data,info)
+      if(bitmap)return {bitmap,meta:{...info,w:bitmap.width,h:bitmap.height,pages:1,vector:false}}
+    }
+    const m=await mupdf()
     const doc=m.Document.openDocument(data,tiff?'input.tif':'input.pdf')
     if(doc.needsPassword()) throw Error('请先在本机解除 PDF 密码保护')
     const page=doc.loadPage(index),[x,y,r,b]=page.getBounds()
     const meta={w:r-x,h:b-y,vector:!tiff,pages:tiff?1:doc.countPages()}
     if(tiff) {
+      Object.assign(meta,details(data,type))
       const image=new m.Image(data)
       meta.w=image.getWidth();meta.h=image.getHeight()
       check(meta.w,meta.h,48e6)
@@ -181,7 +226,7 @@ async function run({file,index=0,svg,ref,refSvg,fmt,dpi,area=full,shapes=[],zip,
   const plain=!ref&&!shapes.length&&!angle&&!fx&&!fy&&vision==='original'
   if(fmt&&plain&&opts.precision&&alpha&&!width&&!pad&&!trim&&area.every((x,i)=>x===full[i])){
     if(opts.cap<24e6&&opts.sourcePixels>opts.cap)throw Error(LARGE)
-    const bytes=await direct(file,fmt,dpi)
+    const bytes=await direct(file,fmt,dpi,mupdf)
     if(bytes)return {bytes}
   }
   const source=await open(file,index,!fmt&&!opts.thumb,svg), {meta}=source

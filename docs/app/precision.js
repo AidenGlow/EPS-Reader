@@ -87,7 +87,7 @@ function lzw(data,limit){
   }
   return result.subarray(0,p)
 }
-function tiff(data,metaOnly){
+function tiff(data,metaOnly,display=false){
   const le=data[0]===73,v=new DataView(data.buffer),u=i=>v.getUint16(i,le),l=i=>v.getUint32(i,le)
   if(u(2)!==42)return
   const p=l(4),tags=new Map()
@@ -99,10 +99,19 @@ function tiff(data,metaOnly){
   }
   const get=(id,fallback)=>tags.get(id)?.at()??fallback
   const w=get(256),h=get(257),d=get(258),n=get(277,1),photo=get(262),compression=get(259,1)
-  if(metaOnly)return {depth:d,colors:photo===5?'CMYK':photo===2?'RGB':photo<2?'Gray':'TIFF',density:get(282,0)*(get(296)===3?2.54:1)}
-  if(![1,2,5].includes(photo)||get(274,1)!==1||get(284,1)!==1||![1,2].includes(get(317,1))||
-    get(339,1)!==1||get(338)===1||![1,5,8,32946].includes(compression)||!tags.has(273))return
-  valid(w,h,n,d)
+  const orientation=get(274,1),predictor=get(317,1),floating=d===32&&get(339)===3
+  if(metaOnly)return {depth:d,orientation,floating,colors:photo===5?'CMYK':photo===2?'RGB':photo<2?'Gray':'TIFF',density:get(282,0)*(get(296)===3?2.54:1)}
+  if(![1,5,8,32946].includes(compression)||get(284,1)!==1||!tags.has(273)||!tags.has(279))return
+  if(floating){
+    if(!display||photo>1||n!==1||![1,3].includes(predictor))return
+    valid(w,h,4,8)
+  }else{
+    if(![1,2,5].includes(photo)||!display&&orientation!==1||![1,2].includes(predictor)||
+      get(339,1)!==1||get(338)===1||![8,16].includes(d)||n<1||n>4)return
+    if(display&&(tags.has(34675)||photo===5&&(n!==4||get(332,1)!==1)||
+        photo===2&&n<3||photo===1&&n>2||w*h>24e6||w*h*n*d/8>=max))return
+    valid(w,h,n,d)
+  }
   return (async()=>{
     const profile=tags.get(34675),icc=profile?data.subarray(profile.start,profile.start+profile.n):null
     const strips=tags.get(273),pixels=new Uint8Array(w*h*n*d/8)
@@ -110,9 +119,25 @@ function tiff(data,metaOnly){
     for(let j=0,i=0;j<strips.n;j++){
       const a=strips.at(j),s=data.subarray(a,a+tags.get(279).at(j))
       const remaining=Math.min(pixels.length-i,get(278,h)*w*n*d/8)
+      if(remaining<=0||!s.length)throw Error('TIFF 条带不完整')
       const part=compression===1?s:compression===5?lzw(s,remaining):await deflate(s,true,remaining)
+      if(part.length!==remaining)throw Error('TIFF 条带长度与图像尺寸不符')
       pixels.set(part,i);i+=part.length
       if(j===strips.n-1&&i!==pixels.length)throw Error('TIFF 数据不完整')
+    }
+    if(floating){
+      // Predictor 3 stores a row of differenced, most-significant-byte-first planes.
+      if(predictor===3){
+        const row=new Uint8Array(w*4)
+        for(let i=0;i<pixels.length;i+=row.length){
+          row.set(pixels.subarray(i,i+row.length))
+          for(let j=1;j<row.length;j++)row[j]+=row[j-1]
+          for(let x=0;x<w;x++)for(let b=0;b<4;b++)pixels[i+x*4+b]=row[(3-b)*w+x]
+        }
+      }else if(!le){
+        const view=new DataView(pixels.buffer)
+        for(let i=0;i<pixels.length;i+=4)view.setUint32(i,view.getUint32(i),true)
+      }
     }
     if(d===16&&!le)swap(pixels)
     if(get(317)===2){
@@ -121,6 +146,39 @@ function tiff(data,metaOnly){
     }
     return {w,h,n,d,photo,icc,pixels}
   })()
+}
+// Common strip TIFFs can display immediately without downloading a PDF renderer.
+// Retain the unmodified source for direct high-depth export.
+export async function tiffBitmap(data,info){
+  const raw=await tiff(data,false,true)
+  if(!raw){
+    if(info.floating)throw Error('暂不支持这种浮点 TIFF 布局，请另存为单通道条带 TIFF')
+    return
+  }
+  const {w,h,d,n,pixels,photo}=raw
+  const img=new ImageData(w,h),out=img.data
+  if(d===32){
+    const values=new Float32Array(pixels.buffer)
+    let lo=Infinity,hi=-Infinity
+    for(const v of values)if(Number.isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}
+    if(lo>=hi||lo>=0&&hi<=1){lo=0;hi=1}
+    for(let j=0;j<values.length;j++){
+      const v=values[j],b=!(v>lo)?0:v>=hi?255:Math.round((v-lo)*255/(hi-lo))
+      out[j*4]=out[j*4+1]=out[j*4+2]=photo?b:255-b;out[j*4+3]=255
+    }
+  }else{
+    const values=d===16?new Uint16Array(pixels.buffer):pixels
+    const scale=d===16?257:1
+    for(let i=0,j=0;i<values.length;i+=n,j+=4){
+      if(photo===5){
+        const k=(255-values[i+3]/scale)/255
+        for(let c=0;c<3;c++)out[j+c]=(255-values[i+c]/scale)*k
+      }else if(photo===1)out[j]=out[j+1]=out[j+2]=values[i]/scale
+      else for(let c=0;c<3;c++)out[j+c]=values[i+c]/scale
+      out[j+3]=photo!==5&&(n===2||n===4)?values[i+n-1]/scale:255
+    }
+  }
+  return createImageBitmap(img)
 }
 export async function asTiff({pixels,w,h,n,d,icc,photo},dpi){
   const z=await deflate(pixels)
@@ -169,7 +227,7 @@ export function details(data,type){
   }catch{}
   return {}
 }
-export async function direct(file,fmt,dpi){
+export async function direct(file,fmt,dpi,mupdf){
   const type=ext(file)
   if(['jpg','jpeg'].includes(type)&&['png','tif','tiff'].includes(fmt)){
     const data=new Uint8Array(await file.arrayBuffer()),v=new DataView(data.buffer),parts=[]
@@ -182,7 +240,7 @@ export async function direct(file,fmt,dpi){
       }
     }
     if(!count&&details(data,type)?.colors!=='CMYK')return
-    const m=(await import('./vendor/mupdf/mupdf.js')).default
+    const m=await mupdf()
     const img=new m.Image(data),w=img.getWidth(),h=img.getHeight()
     valid(w,h,4,8)
     const pix=img.toPixmap(),n=pix.getNumberOfComponents()
@@ -194,6 +252,7 @@ export async function direct(file,fmt,dpi){
   if(!['png','tif','tiff'].includes(type)||!['png','tif','tiff'].includes(fmt))return
   const data=new Uint8Array(await file.arrayBuffer())
   const info=details(data,type)
+  if(info?.floating)return // Explicit display mapping, never reinterpret float samples as unsigned values.
   if(type==='png'&&fmt==='png'&&data[24]===16){
     valid(new DataView(data.buffer).getUint32(16),new DataView(data.buffer).getUint32(20),1,16)
     return density(data,dpi,true)

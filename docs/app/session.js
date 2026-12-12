@@ -63,23 +63,36 @@ export function offline(){
   const done=()=>{ready=true;status('本机已缓存程序与引擎。可断网重开，或从浏览器菜单安装到桌面。')}
   $('updates').onclick=async()=>{
     try{
-      if(!reg)throw Error()
+      if(!reg?.active){
+        if(reg?.installing){status('正在下载离线资源…');return}
+        updates.clear()
+        return register()
+      }
       await reg.update()
       status(reg.waiting||reg.installing?'新版本准备中，请在资源下载后关闭所有工作台窗口再打开。':'已检查，当前为最新版本。')
     }catch{status('检查失败，请联网重试。')}
   }
   if(!navigator.serviceWorker){status('浏览器未启用离线支持');return}
-  $('offline').textContent='正在下载离线资源…'
-  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{
-    reg=r
-    const track=()=>{
-      const next=r.installing
-      next?.addEventListener('statechange',()=>{
-        if(next.state==='redundant'&&!r.active)status('缓存失败，请检查网络和可用空间并重试。')
-        if(next.state==='installed'&&r.active)status('已有更新，关闭所有工作台窗口后重新打开即可生效。')
-      })
-    }
-    track();r.onupdatefound=track
-    return navigator.serviceWorker.ready
-  }).then(done).catch(()=>status('离线安装失败，请检查网络后重试。'))
+  const updates=new Map()
+  navigator.serviceWorker.addEventListener('message',({data})=>{
+    if(!data?.engine||ready)return
+    updates.set(data.engine,data.engine+' '+data.done+'/'+data.total)
+    status('离线组件下载中 · '+[...updates.values()].join(' · '))
+  })
+  function register(){
+    status('正在下载离线资源…')
+    return navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(r=>{
+      reg=r
+      const track=()=>{
+        const next=r.installing
+        next?.addEventListener('statechange',()=>{
+          if(next.state==='redundant'&&!r.active)status('缓存失败，请检查网络和可用空间并重试。')
+          if(next.state==='installed'&&r.active)status('已有更新，关闭所有工作台窗口后重新打开即可生效。')
+        })
+      }
+      track();r.onupdatefound=track
+      return navigator.serviceWorker.ready
+    }).then(done).catch(()=>status('离线安装失败，请检查网络后重试。'))
+  }
+  register()
 }

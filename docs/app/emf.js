@@ -68,6 +68,9 @@ function textRun(ctx,r,dc){
   }
   ctx.translate(i(36),i(40));ctx.rotate(-f.angle*Math.PI/1800)
   ctx.font=(f.italic?'italic ':'')+f.weight+' '+f.height+'px "'+f.face+'", sans-serif'
+  // Respect the spacing recorded by the GDI producer, even with substitute fonts.
+  if('fontKerning' in ctx && dx)ctx.fontKerning='none'
+  if('textRendering' in ctx)ctx.textRendering='geometricPrecision'
   ctx.textBaseline=(align&24)===24?'alphabetic':align&8?'bottom':'top'
   let length=0
   if(dx)for(let j=0;j<n;j++)length+=i(dx+j*4)

@@ -82,7 +82,13 @@ async function action(label,fn) {
   cancel()
   const ctrl=task=new AbortController()
   controls();message(label,true)
-  const timer=setTimeout(()=>{if(task===ctrl){cancel();message('任务超时，请尝试较小的文件或降低 DPI')}},180000)
+  let timer
+  const active=()=>{
+    clearTimeout(timer)
+    timer=setTimeout(()=>{if(task===ctrl){cancel();message('任务超时，请尝试较小的文件或降低 DPI')}},180000)
+  }
+  ctrl.signal.addEventListener('progress',active)
+  active()
   try {
     const msg=await fn(ctrl.signal)
     if(task===ctrl) message(msg)
@@ -90,6 +96,7 @@ async function action(label,fn) {
     if(task===ctrl) message('处理失败 · '+(e.message||'请检查文件格式').slice(0,200))
   } finally {
     clearTimeout(timer)
+    ctrl.signal.removeEventListener('progress',active)
     if(task===ctrl){task=null;controls();thumbnails()}
   }
 }
@@ -100,6 +107,7 @@ function localURL(blob) {
 function revoke(url){URL.revokeObjectURL(url);urls.delete(url)}
 // SVG is decoded in image mode only. Never attach user markup to the DOM.
 async function decodeSVG(file,dpi,preview,signal) {
+  if(file?.physical)return {bitmap:await createImageBitmap(file),meta:file.physical}
   if(!file||ext(file)!=='svg')return
   const url=localURL(new Blob([file],{type:'image/svg+xml'})), img=new Image()
   const abort=()=>img.removeAttribute('src')
@@ -153,9 +161,14 @@ async function job(opts,signal,prefix='') {
     return await new Promise((resolve,reject)=>{
       abort=()=>reject(signal.reason)
       signal.addEventListener('abort',abort,{once:true})
-      timer=setTimeout(()=>reject(Error('处理超时，请检查文件或网络')),60000)
+      const watchdog=()=>{
+        clearTimeout(timer)
+        timer=setTimeout(()=>reject(Error('处理超时，请检查文件或网络')),60000)
+      }
+      watchdog()
       worker.onerror=e=>reject(Error(e.message||'渲染组件加载失败，请刷新页面'))
       worker.onmessage=({data})=>{
+        if(data.engine){watchdog();signal.dispatchEvent(new Event('progress'))}
         if(data.pdf){if(!signal.aborted)remember(sourceFile,data.pdf);return}
         if(data.text){if(!opts.opts.thumb&&!opts.opts.quiet)message(prefix+data.text,true)}
         else if(data.error) reject(Error(data.error))
@@ -364,6 +377,7 @@ function report() {
   if(Number.isFinite(small))row('最小字号','约 '+small.toFixed(1)+' pt')
   if(fonts)row('解析字体',fonts)
   if(meta.colors)row('色彩',meta.colors+(meta.depth?' · '+meta.depth+' bit':''))
+  if(meta.floating)row('浮点预览','0–1 线性灰阶，超出范围按有限值拉伸')
   if(meta.density)row('文件 DPI',meta.density.toFixed(1))
   if(meta.coverage!=null)row('位图覆盖',meta.coverage.toFixed(1)+'%')
   if(meta.missing)row('未嵌入或未知',meta.missing.join(', ')||'无')
@@ -535,7 +549,7 @@ function options(){
     (['jpeg','jpg'].includes(fmt)||fmt==='webp'&&!opts.lossless?'有损压缩。':'')+
     (fmt==='gif'?'最多 256 色。':'')+(['gif','webp'].includes(fmt)?'不写入 DPI。':'')+
     (['emf','wmf'].includes(fmt)?'图元内嵌位图。':'')+
-    (meta.depth>8&&(!opts.precision||!opts.alpha||opts.trim||opts.pad||opts.width||area()!==full||shapes().length||ref()||state.angle||state.fx||state.fy||$('vision').value!=='original'||!['png','tif','tiff'].includes(fmt))?'⚠ 编辑、缩放或转码将降为 8 位。':'')+
+    (meta.depth>8&&(meta.floating||!opts.precision||!opts.alpha||opts.trim||opts.pad||opts.width||area()!==full||shapes().length||ref()||state.angle||state.fx||state.fy||$('vision').value!=='original'||!['png','tif','tiff'].includes(fmt))?'⚠ 编辑、缩放或转码将降为 8 位。':'')+
     ($('vision').value!=='original'?'导出包含模拟色彩。':'')
   $('save').textContent='导出'+(area()!==full?'选区':ref()?'差异图':'当前图片')
 }

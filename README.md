@@ -1,8 +1,12 @@
 # 科研图阅 · Windows EPS 阅读器与科研图片转换工具
 
-**[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.6.0 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.6.0/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.6.0.zip)
+**[网页版 · 在线打开 EPS](https://aidenglow.github.io/EPS-Reader/app/)**　|　**[下载 v1.6.1 · Windows x64 EXE](https://github.com/AidenGlow/EPS-Reader/releases/download/v1.6.1/EPS-Reader-Windows-x64.exe)**　|　[官网](https://aidenglow.github.io/EPS-Reader/)　|　[EPS 打开与转换教程](https://aidenglow.github.io/EPS-Reader/eps/)　|　[源码 ZIP](https://github.com/AidenGlow/EPS-Reader/archive/refs/tags/v1.6.1.zip)
 
 [网页版](docs/app/) 支持 PWA 离线运行、科研图片投稿检查、多图拼版、PDF 拆分、矢量转换和批量处理，文件不会上传。首次访问请等待离线资源就绪。[网页说明与限制](docs/app/README.md) · [离线回归测试](源码/test-offline.cjs)。仅新增网页工具代码采用 [AGPLv3](docs/app/LICENSE)，第三方软件保留各自许可。桌面版及其他网页的授权保持不变。
+
+## v1.6.1 显示与加载更新
+
+Windows 与网页版统一了浮点灰度 TIFF 的预览亮度和无 ICC 的常规 CMYK 样本换算。网页版修复 TIFF 方向及 WMF 物理尺寸，支持渲染组件分块缓存与失败重试。桌面版改善了图元文件中小字和细线的显示。
 
 ## Windows 版
 
@@ -56,4 +60,4 @@ python -m pip install PyMuPDF==1.27.2.2 PyInstaller==6.17.0
 - Ghostscript 10.08.0 提供 EPS 渲染与转换。[AGPL v3 许可证](Ghostscript/AGPL-3.0.txt) · [对应版本源码](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.xz)
 - [PyMuPDF 1.27.2.2](https://pypi.org/project/PyMuPDF/1.27.2.2/) 与 MuPDF 处理 PDF、静态 SVG 和文档检查。[AGPL v3 许可证](Ghostscript/AGPL-3.0.txt) · [PyMuPDF 源码](https://github.com/pymupdf/PyMuPDF) · [MuPDF 源码](https://github.com/ArtifexSoftware/mupdf)
 - 文档组件由 [PyInstaller](https://pyinstaller.org/) 打包，包含 [Python 运行时](https://www.python.org/downloads/)。Python 许可文本随组件打包。
-- libwebp 1.6.0 提供静态 WebP 编解码。[许可证](WebP/COPYING.txt) · [专利声明](WebP/PATENTS.txt) · [对应版本源码](https://github.com/webmproject/libwebp/tree/v1.6.0)
+- libwebp 1.6.1 提供静态 WebP 编解码。[许可证](WebP/COPYING.txt) · [专利声明](WebP/PATENTS.txt) · [对应版本源码](https://github.com/webmproject/libwebp/tree/v1.6.1)

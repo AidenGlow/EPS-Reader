@@ -15,6 +15,20 @@ function chunk(type,data){
   buf.writeUInt32BE(zlib.crc32(buf.subarray(4,-4)),buf.length-4)
   return buf
 }
+// Small uncompressed grayscale TIFFs with explicit orientation or IEEE float samples.
+function grayTiff(samples,w,h,orientation=1,float=false){
+  const n=float?4:1
+  const tags=[[256,w],[257,h],[258,8*n],[259,1],[262,1],[273,0],[274,orientation],[277,1],[278,h],[279,w*h*n],[339,float?3:1]]
+  const start=14+12*tags.length,out=Buffer.alloc(start+w*h*n)
+  out.write('II');out.writeUInt16LE(42,2);out.writeUInt32LE(8,4);out.writeUInt16LE(tags.length,8)
+  tags.forEach(([id,value],i)=>{
+    const p=10+i*12
+    out.writeUInt16LE(id,p);out.writeUInt16LE(id===273?4:3,p+2);out.writeUInt32LE(1,p+4)
+    out.writeUInt32LE(id===273?start:value,p+8)
+  })
+  samples.forEach((v,i)=>float?out.writeFloatLE(v,start+i*4):out.writeUInt8(v,start+i))
+  return out
+}
 function ramp(){
   const header=Buffer.alloc(13)
   header.writeUInt32BE(size);header.writeUInt32BE(size,4);header[8]=16
@@ -143,6 +157,23 @@ async function run(){
     assert.equal(zlib.inflateSync(transparent.subarray(tag(273),tag(273)+tag(279)))[3],0)
     await click('clear')
     console.log('PASS EMF frame, stroke, fill, labels, transparent TIFF')
+    async function grayCheck(buffer,expected,width){
+      await p.setInputFiles('#files',{name:'gray.tif',mimeType:'image/tiff',buffer})
+      await ready()
+      const actual=await p.evaluate(()=>{
+        const img=document.getElementById('image')
+        const pixels=img.getContext('2d').getImageData(0,0,img.width,img.height).data
+        return [img.width,...Array.from(pixels).filter((_,i)=>i%4===0)]
+      })
+      assert.deepEqual(actual,[width,...expected])
+      await click('clear')
+    }
+    await grayCheck(grayTiff([0,.25,.5,.75,1],5,1,1,true),[0,64,128,191,255],5)
+    await grayCheck(grayTiff([-2,0,2,NaN],4,1,1,true),[0,128,255,0],4)
+    const transforms=['123456','321654','654321','456123','142536','415263','635241','362514']
+    for(let i=0;i<8;i++)
+      await grayCheck(grayTiff([1,2,3,4,5,6],3,2,i+1),Array.from(transforms[i],Number),i<4?3:2)
+    console.log('PASS floating grayscale, TIFF orientations 1–8')
     const input=ramp()
     await p.setInputFiles('#files',{name:'private-gray.png',mimeType:'image/png',buffer:input})
     await ready()
@@ -161,7 +192,8 @@ async function run(){
     await click('clear')
     await p.waitForTimeout(300)
     assert.equal(p.workers().length,0)
-    const allowed=new Set(assets.concat(['','sw.js','offline-assets.js'].map(p=>new URL(p,url).href)))
+    const parts=Object.values((await p.evaluate(async()=>{await import('./offline-assets.js');return globalThis.figurePacks.packs}))).flatMap(pack=>pack.parts)
+    const allowed=new Set(assets.concat(parts.map(id=>new URL('engine-parts/'+id+'.bin',url).href),['','sw.js','offline-assets.js'].map(p=>new URL(p,url).href)))
     assert.deepEqual(requests.filter(([method,path,body])=>method!=='GET'||body||!allowed.has(path)),[])
     assert.deepEqual(errors,[])
     assert(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('private-'))

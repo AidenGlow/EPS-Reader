@@ -57,23 +57,28 @@ export async function metafile(file){
   const h=emf?range(20,12):place?range(12,8):768
   if(!(w&&h&&w*h<=100e6))throw Error('图元尺寸无效')
   // Recognize the single DIB record layout produced by this application.
-  const off=emf?168:78
+  const inch=place?v.getUint16(14,true):0
+  if(place&&!inch)throw Error('WMF 每英寸单位数无效')
+  const box=emf?frame(v):place?{mmW:w*25.4/inch,mmH:h*25.4/inch}:null
+  // Desktop files have an extra SETWINDOWORG record before SETWINDOWEXT.
+  const off=emf?168:place&&raw.byteLength>88&&v.getUint16(64,true)===0xf43?88:78
   if(raw.byteLength>off+40&&v.getUint32(off,true)===40&&
-      (emf?v.getUint32(88,true)===81:place&&v.getUint16(54,true)===0xf43)){
+      (emf?v.getUint32(88,true)===81:place&&v.getUint16(off-24,true)===0xf43)){
     const head=new DataView(new ArrayBuffer(14))
     head.setUint16(0,0x4d42,true);head.setUint32(2,14+raw.byteLength-off,true);head.setUint32(10,54,true)
-    return new File([head.buffer,raw.slice(off)],'input.bmp',{type:'image/bmp'})
+    const dib=new File([head.buffer,raw.slice(off)],'input.bmp',{type:'image/bmp'})
+    if(box)dib.physical={w:box.mmW*72/25.4,h:box.mmH*72/25.4,vector:true,pages:1}
+    return dib
   }
   const name=emf?'EMFJS':'WMFJS'
   await script('./vendor/rtf/'+name+'.bundle.min.js')
   const lib=window[name]
   lib.loggingEnabled(false)
   const svg=new lib.Renderer(raw).render({width:w+'px',height:h+'px',wExt:w,hExt:h,xExt:w,yExt:h,mapMode:8})
-  const box=emf&&frame(v)
   if(box){
     svg.setAttribute('width',box.mmW+'mm')
     svg.setAttribute('height',box.mmH+'mm')
-    svg.setAttribute('viewBox',[box.x,box.y,box.width,box.height].join(' '))
+    svg.setAttribute('viewBox',emf?[box.x,box.y,box.width,box.height].join(' '):'0 0 '+w+' '+h)
   }
   if(!svg.querySelector('image,path,text,rect,circle,ellipse,line,polyline,polygon'))throw Error('暂不支持该图元记录，请使用桌面版')
   return new File([new XMLSerializer().serializeToString(svg)],'input.svg',{type:'image/svg+xml'})
